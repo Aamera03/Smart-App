@@ -61,6 +61,29 @@
     <p>Loading medical conditions…</p>
   </div>
 </section>
+    <!-- Display patient allergies -->
+<section aria-labelledby="allergies-title">
+  <h2 id="allergies-title">Allergies</h2>
+  <div id="allergies" role="status">
+    <p>Loading allergies…</p>
+  </div>
+</section>
+
+<!-- Display medication orders -->
+<section aria-labelledby="medications-title">
+  <h2 id="medications-title">Medications</h2>
+  <div id="medications" role="status">
+    <p>Loading medications…</p>
+  </div>
+</section>
+
+<!-- Display vaccination history -->
+<section aria-labelledby="immunizations-title">
+  <h2 id="immunizations-title">Immunizations</h2>
+  <div id="immunizations" role="status">
+    <p>Loading immunizations…</p>
+  </div>
+</section>
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
@@ -258,6 +281,116 @@ async function loadConditions(client) {
   // Display the completed list on the dashboard.
   container.appendChild(list);
 }
+  // Request AllergyIntolerance records for the signed-in patient.
+// Read the allergy code and display the recorded allergy name.
+async function loadAllergies(client) {
+  const container = document.querySelector("#allergies");
+  const patientId = client.patient.id;
+
+  if (!patientId) throw new Error("Missing patient ID");
+
+  const allergies = await client.request(
+    "AllergyIntolerance?patient=" + encodeURIComponent(patientId),
+    { flat: true, pageLimit: 0 }
+  );
+
+  container.replaceChildren();
+
+  if (allergies.length === 0) {
+    container.textContent = "No allergies recorded.";
+    return;
+  }
+
+  const list = document.createElement("ul");
+
+  for (const allergy of allergies) {
+    const name =
+      allergy.code?.text ||
+      allergy.code?.coding?.[0]?.display ||
+      "Allergy name not recorded";
+
+    const item = document.createElement("li");
+    item.textContent = name;
+    list.appendChild(item);
+  }
+
+  container.appendChild(list);
+}
+  // Request MedicationRequest records for the signed-in patient.
+// Read medication names from the coded medication or reference.
+// Display recorded medication orders.
+async function loadMedications(client) {
+  const container = document.querySelector("#medications");
+  const patientId = client.patient.id;
+
+  if (!patientId) throw new Error("Missing patient ID");
+
+  const medications = await client.request(
+    "MedicationRequest?patient=" + encodeURIComponent(patientId),
+    { flat: true, pageLimit: 0 }
+  );
+
+  container.replaceChildren();
+
+  if (medications.length === 0) {
+    container.textContent = "No medication orders recorded.";
+    return;
+  }
+
+  const list = document.createElement("ul");
+
+  for (const medication of medications) {
+    const name =
+      medication.medicationCodeableConcept?.text ||
+      medication.medicationCodeableConcept?.coding?.[0]?.display ||
+      medication.medicationReference?.display ||
+      "Medication name not recorded";
+
+    const item = document.createElement("li");
+    item.textContent = name;
+    list.appendChild(item);
+  }
+
+  container.appendChild(list);
+}
+  // Request Immunization records for the signed-in patient.
+// Read vaccineCode and occurrenceDateTime.
+// Display vaccine names and recorded vaccination dates.
+async function loadImmunizations(client) {
+  const container = document.querySelector("#immunizations");
+  const patientId = client.patient.id;
+
+  if (!patientId) throw new Error("Missing patient ID");
+
+  const immunizations = await client.request(
+    "Immunization?patient=" + encodeURIComponent(patientId),
+    { flat: true, pageLimit: 0 }
+  );
+
+  container.replaceChildren();
+
+  if (immunizations.length === 0) {
+    container.textContent = "No immunizations recorded.";
+    return;
+  }
+
+  const list = document.createElement("ul");
+
+  for (const vaccine of immunizations) {
+    const name =
+      vaccine.vaccineCode?.text ||
+      vaccine.vaccineCode?.coding?.[0]?.display ||
+      "Vaccine name not recorded";
+
+    const date = displayDate(vaccine.occurrenceDateTime);
+
+    const item = document.createElement("li");
+    item.textContent = name + (date ? " — " + date : "");
+    list.appendChild(item);
+  }
+
+  container.appendChild(list);
+}
  // Resume SMART, read the authorized Patient first, then keep their identity visible during the search.
   async function start() {
     let client;
@@ -287,12 +420,36 @@ async function loadConditions(client) {
       "We couldn’t load your results. Please try again later.";
   }
 
-  // Load the patient's medical conditions.
+    // Load medical conditions.
   try {
     await loadConditions(client);
   } catch {
     document.querySelector("#conditions").textContent =
       "We couldn’t load your medical conditions.";
+  }
+
+  // Load allergies.
+  try {
+    await loadAllergies(client);
+  } catch {
+    document.querySelector("#allergies").textContent =
+      "We couldn’t load your allergies.";
+  }
+
+  // Load medication orders.
+  try {
+    await loadMedications(client);
+  } catch {
+    document.querySelector("#medications").textContent =
+      "We couldn’t load your medications.";
+  }
+
+  // Load immunizations.
+  try {
+    await loadImmunizations(client);
+  } catch {
+    document.querySelector("#immunizations").textContent =
+      "We couldn’t load your immunizations.";
   }
 }
 
