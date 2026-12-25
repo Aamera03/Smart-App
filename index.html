@@ -53,6 +53,14 @@
       <h2 id="recent">Recent results</h2>
       <div id="results" role="status"><p>Loading results…</p><dl id="rows"></dl></div>
     </section>
+    <!-- Display the patient's medical conditions -->
+<section aria-labelledby="conditions-title">
+  <h2 id="conditions-title">Medical Conditions</h2>
+
+  <div id="conditions" role="status">
+    <p>Loading medical conditions…</p>
+  </div>
+</section>
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
@@ -198,7 +206,59 @@
     }
   }
 
-  // Resume SMART, read the authorized Patient first, then keep their identity visible during the search.
+  
+  // Request medical conditions for the signed-in patient.
+// Read Condition.code to display the diagnosis name.
+// The patient should see a list of recorded conditions.
+async function loadConditions(client) {
+
+  // Find the medical conditions section on the page.
+  const container = document.querySelector("#conditions");
+
+  // Get the signed-in patient's ID.
+  const patientId = client.patient.id;
+
+  if (!patientId) {
+    throw new Error("Missing patient ID");
+  }
+
+  // Request all conditions belonging to this patient.
+  const conditions = await client.request(
+    "Condition?patient=" + encodeURIComponent(patientId),
+    { flat: true, pageLimit: 0 }
+  );
+
+  // Remove the loading message.
+  container.replaceChildren();
+
+  // Show a message if no conditions are recorded.
+  if (conditions.length === 0) {
+    container.textContent = "No medical conditions recorded.";
+    return;
+  }
+
+  // Create a list to display the conditions.
+  const list = document.createElement("ul");
+
+  // Go through each condition returned by the server.
+  for (const condition of conditions) {
+
+    // Read the diagnosis name from the FHIR resource.
+    const name =
+      condition.code?.text ||
+      condition.code?.coding?.[0]?.display ||
+      "Condition name not recorded";
+
+    // Create one list item for each diagnosis.
+    const item = document.createElement("li");
+    item.textContent = name;
+    list.appendChild(item);
+  }
+
+  // Display the completed list on the dashboard.
+  container.appendChild(list);
+}
+ // Resume SMART, read the authorized Patient first, then keep their identity visible during the search.
   async function start() {
     let client;
     try {
@@ -219,13 +279,24 @@
       statusLine.textContent = "We couldn’t load your details. Please sign out and sign in again.";
       return;
     }
-    try {
-      await loadResults(client);
-    } catch {
-      results.textContent = "We couldn’t load your results. Please try again later.";
-    }
+      // Load existing height, blood pressure and cholesterol results.
+  try {
+    await loadResults(client);
+  } catch {
+    results.textContent =
+      "We couldn’t load your results. Please try again later.";
   }
-  start();
+
+  // Load the patient's medical conditions.
+  try {
+    await loadConditions(client);
+  } catch {
+    document.querySelector("#conditions").textContent =
+      "We couldn’t load your medical conditions.";
+  }
+}
+
+start();
 </script>
 </body>
 </html>
