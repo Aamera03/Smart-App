@@ -89,6 +89,16 @@
 <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
 <script>
   const missing = "Not recorded";
+  // Keep the signed-in patient's clinical resources in memory.
+// These will be used later to build the patient summary.
+const patientSummary = {
+  patient: null,
+  conditions: null,
+  allergies: null,
+  medications: null,
+  immunizations: null,
+  observations: null
+};
   const codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
   const statusLine = document.querySelector("#status");
   const results = document.querySelector("#results p");
@@ -200,6 +210,7 @@
       code: "http://loinc.org|" + codes.join(",http://loinc.org|")
     });
     const items = await client.request("Observation?" + query, {flat:true, pageLimit:0});
+    patientSummary.observations = items;
     const latest = new Map();
     for (const item of items) {
       if (item.resourceType !== "Observation") continue;
@@ -250,7 +261,7 @@ async function loadConditions(client) {
     "Condition?patient=" + encodeURIComponent(patientId),
     { flat: true, pageLimit: 0 }
   );
-
+patientSummary.conditions = conditions;
   // Remove the loading message.
   container.replaceChildren();
 
@@ -293,6 +304,7 @@ async function loadAllergies(client) {
     "AllergyIntolerance?patient=" + encodeURIComponent(patientId),
     { flat: true, pageLimit: 0 }
   );
+  patientSummary.allergies = allergies;
 
   container.replaceChildren();
 
@@ -329,7 +341,7 @@ async function loadMedications(client) {
     "MedicationRequest?patient=" + encodeURIComponent(patientId),
     { flat: true, pageLimit: 0 }
   );
-
+patientSummary.medications = medications;
   container.replaceChildren();
 
   if (medications.length === 0) {
@@ -366,7 +378,7 @@ async function loadImmunizations(client) {
     "Immunization?patient=" + encodeURIComponent(patientId),
     { flat: true, pageLimit: 0 }
   );
-
+patientSummary.immunizations = immunizations;
   container.replaceChildren();
 
   if (immunizations.length === 0) {
@@ -406,7 +418,13 @@ async function loadImmunizations(client) {
     signOut.hidden = false;
     statusLine.textContent = "Loading patient details…";
     try {
-      showPatient(await client.patient.read());
+      // Retrieve and retain the patient for the IPS document.
+const patient = await client.patient.read();
+
+patientSummary.patient = patient;
+
+// Display patient demographics.
+showPatient(patient);
       statusLine.textContent = "";
     } catch {
       statusLine.textContent = "We couldn’t load your details. Please sign out and sign in again.";
