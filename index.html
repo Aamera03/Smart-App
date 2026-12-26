@@ -9,7 +9,7 @@
   :root {
     --navy: #123047;
     --teal: #006d68;
-    --background: #f3f7fa;
+    --background: #f3f7fa
     --white: #ffffff;
     --text: #18354a;
     --muted: #506579;
@@ -298,6 +298,47 @@
 .clinical-card ul {
   margin-top: 0;
 }
+    /* Patient sharing and privacy information */
+.privacy-notice {
+  background: #fff7e6;
+  color: #714500;
+  border-left: 4px solid #b7791f;
+  padding: 16px;
+  border-radius: 8px;
+  margin: 18px 0;
+}
+
+#share-output {
+  margin-top: 20px;
+}
+
+#health-link {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f3f7fa;
+  font-size: 0.95rem;
+  resize: vertical;
+}
+
+#share-status {
+  margin-top: 16px;
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+#share-consent {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  accent-color: var(--teal);
+}
 </style>
 </head>
 <body>
@@ -394,6 +435,51 @@
     <summary>View FHIR document</summary>
     <pre id="summary-output"></pre>
   </details>
+</section>
+    <!-- Patient-controlled sharing for synthetic sandbox data -->
+<section aria-labelledby="sharing-title">
+
+  <h2 id="sharing-title">Share My Health Summary</h2>
+
+  <p>
+    Create a link to share your cardiovascular health
+    summary and clinical history.
+  </p>
+
+  <p class="privacy-notice">
+    Educational demonstration only. Use simulated patients.
+    Anyone with this link may access the encrypted summary
+    and its decryption key.
+  </p>
+
+  <label>
+    <input type="checkbox" id="share-consent">
+    I confirm this is simulated patient data and agree
+    to upload the encrypted summary to the demo server.
+  </label>
+
+  <br>
+
+  <button id="create-link" type="button">
+    Create Health Link
+  </button>
+
+  <p id="share-status" role="status"></p>
+
+  <div id="share-output" hidden>
+    <label for="health-link">Your SMART Health Link</label>
+
+    <textarea
+      id="health-link"
+      rows="4"
+      readonly>
+    </textarea>
+
+    <button id="copy-link" type="button">
+      Copy Health Link
+    </button>
+  </div>
+
 </section>
   </div>
 </main>
@@ -1075,6 +1161,167 @@ function previewSummary() {
 // Connect the button to the preview function.
 document.querySelector("#create-summary")
   .addEventListener("click", previewSummary);
+  // Convert text or bytes into URL-friendly characters.
+// Used for the encryption key and SMART Health Link payload.
+// This allows the browser to represent them inside a link.
+function base64url(value) {
+
+  const bytes = typeof value === "string"
+    ? new TextEncoder().encode(value)
+    : value;
+
+  let binary = "";
+
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+  // Create a SMART Health Link for a simulated patient.
+// Build and encrypt the saved FHIR document.
+// Upload only the encrypted document to the public demo API.
+// Display a link that the patient can choose to share.
+async function createHealthLink() {
+
+  const status = document.querySelector("#share-status");
+  const button = document.querySelector("#create-link");
+  const output = document.querySelector("#share-output");
+  const linkBox = document.querySelector("#health-link");
+  const consent = document.querySelector("#share-consent");
+
+  // Require confirmation before uploading demo information.
+  if (!consent.checked) {
+    status.textContent =
+      "Please confirm that you are using simulated patient data.";
+    return;
+  }
+
+  button.disabled = true;
+  output.hidden = true;
+  linkBox.value = "";
+
+  try {
+
+    // Step 1: Build the FHIR document.
+    status.textContent = "Preparing your health summary…";
+
+    const bundle = buildIpsBundle(patientSummary);
+
+    // Step 2: Encrypt the document using Lesson 6.
+    status.textContent = "Encrypting your health summary…";
+
+    const { encrypted, key } = await encryptSummary(bundle);
+
+    // Step 3: Request a new location from the demo server.
+    status.textContent = "Creating your health link…";
+
+    const api = "https://api.vaxx.link/api/shl";
+
+    const created = await fetch(api, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: "{}"
+    });
+
+    if (!created.ok) {
+      throw new Error("Could not create the health link.");
+    }
+
+    const shl = await created.json();
+
+    if (!shl.id || !shl.managementToken) {
+      throw new Error("The demo server returned incomplete information.");
+    }
+
+    // Step 4: Upload the encrypted document.
+    status.textContent = "Uploading encrypted summary…";
+
+    const manifestUrl =
+      api + "/" + encodeURIComponent(shl.id);
+
+    const uploaded = await fetch(
+      manifestUrl + "/file",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/fhir+json",
+          Authorization: "Bearer " + shl.managementToken
+        },
+        body: encrypted
+      }
+    );
+
+    if (!uploaded.ok) {
+      throw new Error("Could not upload the encrypted summary.");
+    }
+
+    // Step 5: Create the SMART Health Link payload.
+    const payload = {
+      url: manifestUrl,
+      key: base64url(key),
+      label: "HeartBridge Health Summary"
+    };
+
+    // Step 6: Encode the payload using the SHL format.
+    const smartLink =
+      "shlink:/" + base64url(JSON.stringify(payload));
+
+    // Step 7: Connect it to a compatible demonstration viewer.
+    const viewerLink =
+      "https://viewer.tcpdev.org/shlink.html#" + smartLink;
+
+    // Step 8: Display the completed link.
+    linkBox.value = viewerLink;
+    output.hidden = false;
+
+    status.textContent =
+      "Health link created. Only share it with someone you trust.";
+
+  } catch (error) {
+
+    status.textContent =
+      "Unable to create the health link. Check your connection " +
+      "and the demonstration service.";
+
+  } finally {
+
+    button.disabled = false;
+
+  }
+}
+  // Read the generated SMART Health Link from the text box.
+// Copy it to the clipboard when the patient clicks Copy.
+// Display confirmation that the link was copied.
+async function copyHealthLink() {
+
+  const link = document.querySelector("#health-link").value;
+  const status = document.querySelector("#share-status");
+
+  if (!link) {
+    status.textContent = "Create a health link first.";
+    return;
+  }
+
+  try {
+
+    await navigator.clipboard.writeText(link);
+
+    status.textContent =
+      "Health link copied to clipboard.";
+
+  } catch {
+
+    status.textContent =
+      "Please select and copy the link manually.";
+
+  }
+}
 // Test encryption using the patient's saved FHIR resources.
 // Verify the document can be encrypted and decrypted locally.
 // Display confirmation without revealing the encryption key.
@@ -1116,6 +1363,13 @@ async function testEncryption() {
 // Run the encryption test when the patient clicks the button.
 document.querySelector("#test-encryption")
   .addEventListener("click", testEncryption);
+ // Create a sharing link when the patient requests one.
+document.querySelector("#create-link")
+  .addEventListener("click", createHealthLink);
+
+// Copy the generated link when requested.
+document.querySelector("#copy-link")
+  .addEventListener("click", copyHealthLink);
   start();
 </script>
 </body>
