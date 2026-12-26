@@ -735,7 +735,11 @@ const patientSummary = {
       if (years >= 0) age = years + (years === 1 ? " year" : " years");
     }
     document.querySelector("#name").textContent = label;
-    document.querySelector("#gender").textContent = patient.gender || missing;
+    document.querySelector("#gender").textContent =
+  patient.gender
+    ? patient.gender.charAt(0).toUpperCase()
+      + patient.gender.slice(1)
+    : missing;
     document.querySelector("#birth").textContent = displayDate(birth) || missing;
     document.querySelector("#age").textContent = age;
     document.querySelector("#record").hidden = false;
@@ -754,16 +758,40 @@ const patientSummary = {
     return item?.effectiveDateTime || item?.issued || "";
   }
 
-  // Read valueQuantity, keeping zero and any comparison sign visible.
-  function numberOf(quantity) {
-    return quantity?.value == null ? "" : (quantity.comparator || "") + quantity.value;
-  }
+  // Round clinical measurements to one decimal place.
+// Preserve zero values, comparison signs and original FHIR data.
+function numberOf(quantity) {
+  if (quantity?.value == null) return "";
 
-  // Show the supplied unit or its FHIR code beside the number.
-  function unitOf(quantity) {
-    return quantity?.unit || quantity?.code || "";
-  }
+  const value = Number(quantity.value.toFixed(1));
 
+  return (quantity.comparator || "") + value;
+}
+
+// Display clinical units in a patient-friendly format.
+// Convert common FHIR measurement units into
+// patient-friendly display labels.
+function unitOf(quantity) {
+  const unit = quantity?.unit || quantity?.code || "";
+
+  const friendlyUnits = {
+    "mm[Hg]": "mmHg",
+    "[lb_av]": "lb",
+    "[in_i]": "in",
+    "Cel": "°C",
+    "[degF]": "°F",
+    "/min": "per minute",
+    "kg/m2": "kg/m²",
+    "m2": "m²",
+    "mg/dL": "mg/dL",
+    "cm": "cm",
+    "kg": "kg"
+  };
+
+  return Object.hasOwn(friendlyUnits, unit)
+    ? friendlyUnits[unit]
+    : unit;
+}
   // Add a labeled row with its measurement date, or show a missing value as text.
   function row(label, value, date) {
     const group = document.createElement("div");
@@ -826,7 +854,7 @@ const patientSummary = {
       return;
     }
     results.hidden = true;
-    for (const [label, code] of [["Height","8302-2"], ["Blood pressure","85354-9"], ["HDL","2085-9"], ["LDL","13457-7"]]) {
+    for (const [label, code] of [["Height","8302-2"], ["Blood pressure","85354-9"], ["HDL Cholesterol","2085-9"], ["LDL Cholesterol","13457-7"]]) {
       if (code === "85354-9") {
         pressure(latest);
         continue;
@@ -882,7 +910,12 @@ patientSummary.conditions = conditions;
 
     // Create one list item for each diagnosis.
     const item = document.createElement("li");
-    item.textContent = name;
+   // Remove trailing terminology classification labels
+// while preserving the original clinical description.
+item.textContent = name.replace(
+  /\s*\((disorder|finding|situation)\)$/i,
+  ""
+);
     list.appendChild(item);
   }
 
@@ -985,7 +1018,14 @@ patientSummary.immunizations = immunizations;
 
   const list = document.createElement("ul");
 
-  for (const vaccine of immunizations) {
+  // Display the most recent vaccinations first.
+// Preserve the original array for the patient summary.
+const sortedVaccines = [...immunizations].sort((a, b) => {
+  return (Date.parse(b.occurrenceDateTime) || 0) -
+         (Date.parse(a.occurrenceDateTime) || 0);
+});
+
+for (const vaccine of sortedVaccines) {
     const name =
       vaccine.vaccineCode?.text ||
       vaccine.vaccineCode?.coding?.[0]?.display ||
@@ -1463,7 +1503,7 @@ function getTrendData(type) {
 
       history.push({
         date: date,
-        value: quantity.value
+        value: Number(quantity.value.toFixed(1))
       });
     }
 
