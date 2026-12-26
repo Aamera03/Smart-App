@@ -382,6 +382,11 @@
   <button id="create-summary" type="button">
     Create Patient Summary
   </button>
+  <button id="test-encryption" type="button">
+  Test Encryption
+</button>
+
+<p id="encryption-status" role="status"></p>
 
   <p id="summary-status" role="status"></p>
 
@@ -992,6 +997,47 @@ showPatient(patient);
       "We couldn’t load your immunizations.";
   }
 }
+  // Encrypt the patient's FHIR document inside the browser.
+// Use a new random encryption key for each summary.
+// The patient should receive confirmation that encryption worked.
+async function encryptSummary(bundle) {
+
+  // Load an established encryption library.
+  const { CompactEncrypt, compactDecrypt } = await import(
+    "https://cdn.jsdelivr.net/npm/jose@6.0.11/+esm"
+  );
+
+  // Generate a random 256-bit encryption key.
+  const key = crypto.getRandomValues(new Uint8Array(32));
+
+  // Convert the FHIR document into text and then bytes.
+  const documentText = JSON.stringify(bundle);
+  const documentBytes = new TextEncoder().encode(documentText);
+
+  // Encrypt the document using JSON Web Encryption.
+  const encrypted = await new CompactEncrypt(documentBytes)
+    .setProtectedHeader({
+      alg: "dir",
+      enc: "A256GCM",
+      cty: "application/fhir+json"
+    })
+    .encrypt(key);
+
+  // Verify that the encrypted document can be decrypted.
+  const { plaintext } = await compactDecrypt(encrypted, key);
+
+  const recoveredText = new TextDecoder().decode(plaintext);
+
+  if (recoveredText !== documentText) {
+    throw new Error("Encryption verification failed.");
+  }
+
+  // Return the encrypted document and its key in memory.
+  return {
+    encrypted: encrypted,
+    key: key
+  };
+}
 // Build and display the patient summary when the button is clicked.
 // Read the resources stored in patientSummary.
 // The patient should see a formatted FHIR document.
@@ -1029,7 +1075,48 @@ function previewSummary() {
 // Connect the button to the preview function.
 document.querySelector("#create-summary")
   .addEventListener("click", previewSummary);
-start();
+// Test encryption using the patient's saved FHIR resources.
+// Verify the document can be encrypted and decrypted locally.
+// Display confirmation without revealing the encryption key.
+async function testEncryption() {
+
+  const status = document.querySelector("#encryption-status");
+  const button = document.querySelector("#test-encryption");
+
+  button.disabled = true;
+  status.textContent = "Encrypting patient summary…";
+
+  try {
+
+    // Build the patient summary.
+    const bundle = buildIpsBundle(patientSummary);
+
+    // Encrypt and verify the document.
+    const result = await encryptSummary(bundle);
+
+    // Display confirmation without exposing patient data.
+    status.textContent =
+      "Encryption successful. " +
+      bundle.entry.length +
+      " resources protected. Encryption verified.";
+
+  } catch (error) {
+
+    status.textContent =
+      "Encryption failed. Check that all health information " +
+      "has loaded and try again.";
+
+  } finally {
+
+    button.disabled = false;
+
+  }
+}
+
+// Run the encryption test when the patient clicks the button.
+document.querySelector("#test-encryption")
+  .addEventListener("click", testEncryption);
+  start();
 </script>
 </body>
 </html>
