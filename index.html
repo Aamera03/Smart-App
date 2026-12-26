@@ -3,90 +3,285 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My health record</title>
+  <title>HeartBridge | My Health Dashboard</title>
   <style>
-    [hidden] { display:none }
-    body { margin:0; background:#f2f6f8; color:#152f44; font:1.0625rem/1.55 system-ui,sans-serif }
-    main { max-width:46rem; margin:auto; padding:clamp(1rem,5vw,3rem) 1rem; overflow-wrap:anywhere }
-    header, nav { display:flex; align-items:center; gap:1rem; flex-wrap:wrap }
-    header { justify-content:space-between }
-    a { color:#006762; padding:.6rem 0; text-underline-offset:.22em; font-weight:600 }
-    h1,h2,p,dl,dd { margin:0 }
-    h1 { font-size:clamp(1.45rem,5vw,2rem) }
-    h2 { font-size:1.35rem }
-    section, #status:not(:empty) { margin-top:1.25rem }
-    section { background:white; padding:1.25rem; border:1px solid #d5e0e6; border-radius:1rem }
-    #identity { background:#123c50; color:white; border:none }
-    #identity dl { display:flex; flex-wrap:wrap; gap:1rem 3rem; margin-top:1rem }
-    #identity dt { color:#c9e7ed; font-size:.95rem }
-    dd { font-weight:600 }
-    #rows div { display:grid; grid-template-columns:1fr 1fr 8rem; gap:.5rem; align-items:center; border-top:1px solid #dce6ea; padding:1rem 0 }
-    #rows div:last-child { padding-bottom:0 }
-    #rows dd { text-align:right }
-    #rows dd:last-child { color:#506475; font-weight:400; font-size:.95rem }
-    #results { margin-top:1rem }
-    @media(max-width:36rem) {
-      #rows div { grid-template-columns:1fr auto; gap:.25rem .6rem }
-      #rows dd:last-child { grid-column:1/-1; text-align:left }
-      #rows dd:empty { display:none }
+  /* Define the application's reusable color palette. */
+  :root {
+    --navy: #123047;
+    --teal: #006d68;
+    --background: #f3f7fa;
+    --white: #ffffff;
+    --text: #18354a;
+    --muted: #506579;
+    --border: #dce5ec;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
+  main {
+    max-width: 1000px;
+    margin: auto;
+    padding: 24px;
+    overflow-wrap: anywhere;
+  }
+
+  /* Application header */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  h1, h2, h3, p, dl, dd {
+    margin: 0;
+  }
+
+  h1 {
+    color: var(--teal);
+    font-size: 2rem;
+    font-weight: 750;
+    letter-spacing: -1px;
+  }
+
+  h2 {
+    font-size: 1.3rem;
+    margin-bottom: 14px;
+  }
+
+  .brand p {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  /* Navigation and sign-out links */
+  nav {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  a {
+    color: var(--teal);
+    font-weight: 600;
+    text-underline-offset: 4px;
+  }
+
+  #sign-out {
+    padding: 10px 20px;
+    border: 1px solid var(--teal);
+    border-radius: 10px;
+    text-decoration: none;
+  }
+
+  #sign-out:hover {
+    background: var(--teal);
+    color: white;
+  }
+
+  /* Dashboard cards */
+  section {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 14px rgba(18,48,71,0.05);
+  }
+
+  /* Patient identity card */
+  #identity {
+    background: var(--navy);
+    color: white;
+    border: none;
+  }
+
+  #identity h2 {
+    font-size: 1.6rem;
+  }
+
+  #identity dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px 60px;
+  }
+
+  #identity dt {
+    color: #c7e0ed;
+    font-size: 0.9rem;
+  }
+
+  #identity dd {
+    font-weight: 600;
+    font-size: 1.1rem;
+  }
+
+  /* Cardiovascular measurement cards */
+  #rows {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 20px;
+  }
+
+  #rows div {
+    background: #f3f9f9;
+    border: 1px solid #d9eaea;
+    border-radius: 14px;
+    padding: 18px;
+  }
+
+  #rows dt {
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  #rows dd {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--teal);
+    margin-top: 8px;
+  }
+
+  #rows dd:last-child {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  /* Clinical information */
+  ul {
+    padding-left: 22px;
+    margin-bottom: 0;
+  }
+
+  li {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  li:last-child {
+    border-bottom: none;
+  }
+
+  li::marker {
+    color: var(--teal);
+  }
+
+  /* Interactive buttons */
+  button {
+    background: var(--teal);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 14px 24px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 16px;
+  }
+
+  button:hover {
+    background: #00534f;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  summary:focus-visible {
+    outline: 3px solid #147d92;
+    outline-offset: 4px;
+  }
+
+  /* Expandable information */
+  details {
+    margin-top: 12px;
+  }
+
+  summary {
+    cursor: pointer;
+    color: var(--teal);
+    font-weight: 600;
+    padding: 8px 0;
+  }
+
+  #summary-status {
+    margin-top: 14px;
+  }
+
+  /* FHIR document preview */
+  pre {
+    background: #f3f7fa;
+    border-radius: 12px;
+    padding: 16px;
+    max-height: 350px;
+    overflow: auto;
+    font-size: 0.875rem;
+  }
+
+  /* Mobile-friendly layout */
+  @media (max-width: 800px) {
+    #rows {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    /* Style the patient summary button */
-button {
-  background: #006762;
-  color: white;
-  border: none;
-  border-radius: 10px;
-  padding: 14px 22px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  margin-top: 16px;
-}
+  }
 
-button:hover {
-  background: #004e4a;
-}
+  @media (max-width: 480px) {
+    main {
+      padding: 14px;
+    }
 
-button:focus-visible {
-  outline: 3px solid #152f44;
-  outline-offset: 4px;
-}
+    section {
+      padding: 18px;
+    }
 
-#summary-status {
-  margin-top: 12px;
-}
+    #rows {
+      grid-template-columns: 1fr;
+    }
 
-details {
-  margin-top: 16px;
-}
+    #identity dl {
+      gap: 16px 28px;
+    }
 
-summary {
-  cursor: pointer;
-  color: #006762;
-  font-weight: 600;
-}
-
-pre {
-  background: #f2f6f8;
-  padding: 16px;
-  border-radius: 10px;
-  overflow: auto;
-  max-height: 350px;
-  font-size: 0.875rem;
-}
-  </style>
+    h1 {
+      font-size: 1.65rem;
+    }
+  }
+</style>
 </head>
 <body>
 <main>
   <header>
-    <h1>My health record</h1>
-    <a id="sign-out" href="./" hidden>Sign out</a>
-  </header>
+  <div class="brand">
+    <h1>♥ HeartBridge</h1>
+    <p>Personal cardiovascular health</p>
+  </div>
+
+  <a id="sign-out" href="./" hidden>Sign out</a>
+</header>
   <p id="status" role="status">Checking sign-in…</p>
   <nav hidden><a href="./launch.html">Sign in</a><a href="./health.html">Health check</a></nav>
   <div id="record" hidden>
-    <section id="identity" aria-label="Patient details">
-      <h2 id="name"></h2>
+   <section id="identity" aria-label="Patient details">
+  <p>Patient Profile</p>
+  <h2 id="name"></h2>
       <dl>
         <div><dt>Gender</dt><dd id="gender"></dd></div>
         <div><dt>Birth date</dt><dd id="birth"></dd></div>
@@ -94,7 +289,10 @@ pre {
       </dl>
     </section>
     <section aria-labelledby="recent">
-      <h2 id="recent">Recent results</h2>
+     <h2 id="recent">Cardiovascular Overview</h2>
+<p>
+  Your most recently recorded health measurements.
+</p>
       <div id="results" role="status"><p>Loading results…</p><dl id="rows"></dl></div>
     </section>
     <!-- Display the patient's medical conditions -->
