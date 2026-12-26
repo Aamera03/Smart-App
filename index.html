@@ -136,7 +136,7 @@
   /* Cardiovascular measurement cards */
   #rows {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
     margin-top: 20px;
   }
@@ -512,7 +512,7 @@ th {
       </dl>
     </section>
     <section aria-labelledby="recent">
-     <h2 id="recent">Cardiovascular Overview</h2>
+    <h2 id="recent">Health & Cardiovascular Overview</h2>
 <p>
   Your most recently recorded health measurements.
 </p>
@@ -731,7 +731,17 @@ const patientSummary = {
   immunizations: null,
   observations: null
 };
-  const codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
+  // LOINC codes for cardiovascular and physical measurements.
+const codes = [
+  "8302-2",   // Height
+  "29463-7",  // Weight
+  "39156-5",  // BMI
+  "85354-9",  // Blood pressure panel
+  "8480-6",   // Systolic blood pressure
+  "8462-4",   // Diastolic blood pressure
+  "2085-9",   // HDL cholesterol
+  "13457-7"   // LDL cholesterol
+];
   const statusLine = document.querySelector("#status");
   const results = document.querySelector("#results p");
   const signOut = document.querySelector("#sign-out");
@@ -914,7 +924,14 @@ function unitOf(quantity) {
       return;
     }
     results.hidden = true;
-    for (const [label, code] of [["Height","8302-2"], ["Blood pressure","85354-9"], ["HDL Cholesterol","2085-9"], ["LDL Cholesterol","13457-7"]]) {
+    for (const [label, code] of [
+  ["Height", "8302-2"],
+  ["Weight", "29463-7"],
+  ["BMI", "39156-5"],
+  ["Blood pressure", "85354-9"],
+  ["HDL Cholesterol", "2085-9"],
+  ["LDL Cholesterol", "13457-7"]
+]) {
       if (code === "85354-9") {
         pressure(latest);
         continue;
