@@ -452,6 +452,37 @@ th {
     padding: 10px 14px;
   }
 }
+    /* Secondary information for grouped clinical records */
+.record-count {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+  margin-top: 4px;
+}
+
+/* Individual clinical record headings */
+.clinical-card li strong {
+  color: var(--navy);
+  font-weight: 600;
+}
+
+/* Expandable medication order history */
+.clinical-card li details {
+  margin-top: 6px;
+}
+
+.clinical-card li details summary {
+  padding: 6px 0;
+  color: var(--teal);
+  font-size: 0.9rem;
+}
+
+.clinical-card li details p {
+  font-size: 0.9rem;
+  color: var(--muted);
+  padding: 6px 12px;
+  border-left: 3px solid #b8deda;
+}
 </style>
 </head>
 <body>
@@ -897,30 +928,69 @@ patientSummary.conditions = conditions;
   }
 
   // Create a list to display the conditions.
-  const list = document.createElement("ul");
+  // Group repeated condition descriptions for display.
+// Retain the original clinical resources for the IPS document.
+const groupedConditions = new Map();
 
-  // Go through each condition returned by the server.
-  for (const condition of conditions) {
+for (const condition of conditions) {
 
-    // Read the diagnosis name from the FHIR resource.
-    const name =
-      condition.code?.text ||
-      condition.code?.coding?.[0]?.display ||
-      "Condition name not recorded";
+  const originalName =
+    condition.code?.text ||
+    condition.code?.coding?.[0]?.display ||
+    "Condition name unavailable";
 
-    // Create one list item for each diagnosis.
-    const item = document.createElement("li");
-   // Remove trailing terminology classification labels
-// while preserving the original clinical description.
-item.textContent = name.replace(
-  /\s*\((disorder|finding|situation)\)$/i,
-  ""
-);
-    list.appendChild(item);
+  // Remove trailing clinical terminology labels.
+  const name = originalName.replace(
+    /\s*\((disorder|finding|situation)\)$/i,
+    ""
+  );
+
+  const key = name === "Condition name unavailable"
+    ? Symbol()
+    : name.trim().toLowerCase();
+
+  if (!groupedConditions.has(key)) {
+    groupedConditions.set(key, {
+      name: name,
+      records: []
+    });
   }
 
-  // Display the completed list on the dashboard.
-  container.appendChild(list);
+  groupedConditions.get(key).records.push(condition);
+}
+
+// Sort condition descriptions alphabetically.
+const sortedConditions = [...groupedConditions.values()]
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+const list = document.createElement("ul");
+
+for (const group of sortedConditions) {
+
+  const item = document.createElement("li");
+
+  const title = document.createElement("strong");
+  title.textContent = group.name;
+
+  item.appendChild(title);
+
+  // Display how many records share this description.
+  if (group.records.length > 1) {
+
+    const count = document.createElement("p");
+
+    count.className = "record-count";
+
+    count.textContent =
+      group.records.length + " recorded entries";
+
+    item.appendChild(count);
+  }
+
+  list.appendChild(item);
+}
+
+container.appendChild(list);
 }
   // Request AllergyIntolerance records for the signed-in patient.
 // Read the allergy code and display the recorded allergy name.
@@ -979,21 +1049,84 @@ patientSummary.medications = medications;
     return;
   }
 
-  const list = document.createElement("ul");
+  // Group matching medication names for easier reading.
+// Preserve every original medication order in patientSummary.
+const groupedMedications = new Map();
 
-  for (const medication of medications) {
-    const name =
-      medication.medicationCodeableConcept?.text ||
-      medication.medicationCodeableConcept?.coding?.[0]?.display ||
-      medication.medicationReference?.display ||
-      "Medication name not recorded";
+for (const medication of medications) {
 
-    const item = document.createElement("li");
-    item.textContent = name;
-    list.appendChild(item);
+  const name =
+    medication.medicationCodeableConcept?.text ||
+    medication.medicationCodeableConcept?.coding?.[0]?.display ||
+    medication.medicationReference?.display ||
+    "Medication name unavailable";
+
+  // Keep unidentified medication orders separate.
+  const key = name === "Medication name unavailable"
+    ? Symbol()
+    : name.trim().toLowerCase();
+
+  if (!groupedMedications.has(key)) {
+    groupedMedications.set(key, {
+      name: name,
+      orders: []
+    });
   }
 
-  container.appendChild(list);
+  groupedMedications.get(key).orders.push(medication);
+}
+
+// Display medication groups alphabetically.
+const sortedMedications = [...groupedMedications.values()]
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+const list = document.createElement("ul");
+
+for (const group of sortedMedications) {
+
+  const item = document.createElement("li");
+
+  const title = document.createElement("strong");
+  title.textContent = group.name;
+
+  const count = document.createElement("p");
+  count.className = "record-count";
+
+  count.textContent =
+    group.orders.length +
+    (group.orders.length === 1
+      ? " recorded order"
+      : " recorded orders");
+
+  item.append(title, count);
+
+  // Allow patients to inspect individual medication orders.
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+
+  summary.textContent = "View order history";
+  details.appendChild(summary);
+
+  for (const order of group.orders) {
+
+    const history = document.createElement("p");
+
+    const date =
+      displayDate(order.authoredOn) || "Date unavailable";
+
+    const status =
+      order.status || "Status unavailable";
+
+    history.textContent = date + " — " + status;
+
+    details.appendChild(history);
+  }
+
+  item.appendChild(details);
+  list.appendChild(item);
+}
+
+container.appendChild(list);
 }
   // Request Immunization records for the signed-in patient.
 // Read vaccineCode and occurrenceDateTime.
