@@ -1938,6 +1938,16 @@ function hideQrCode() {
 // Connect the privacy button to the function.
 document.querySelector("#hide-qr")
   .addEventListener("click", hideQrCode);
+    // Connect each cardiovascular trend button to its chart.
+// Read the selected button's data-trend attribute.
+// Display the corresponding blood pressure, HDL or LDL chart.
+for (const button of document.querySelectorAll(".trend-button")) {
+
+  button.addEventListener("click", function () {
+    showTrend(button.dataset.trend);
+  });
+
+}
     start();
 </script>
 </body>
