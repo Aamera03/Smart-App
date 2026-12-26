@@ -500,7 +500,19 @@ th {
 #visit-paper h3 {margin:1rem 0 .25rem; font-size:1rem;}
 #visit-paper p {white-space:pre-wrap;}
 #visit-paper h2 {color:var(--teal);}
-#visit-jump {display:inline-block;margin:0 0 1rem;}
+#record-links {display:flex; gap:.4rem 1.4rem; flex-wrap:wrap; margin-bottom:1rem}
+#record-links a {padding:.45rem 0}
+#visit-form > details {border-top:1px solid var(--border); padding:.2rem 0}
+#visit-form > details[open] {padding-bottom:1rem}
+#visit-form > details > summary {font-size:1.08rem}
+#visit-meds h3, #medications h3 {margin:1rem 0 .4rem; font-size:1.05rem}
+#visit-meds label {display:grid; grid-template-columns:minmax(0,1fr) 10rem; gap:1rem; align-items:center; border-bottom:1px solid var(--border); margin:0; padding:.6rem 0}
+#visit-meds select {margin:0}
+#visit :is(select,textarea):focus-visible, .clinical-card summary:focus-visible {outline:3px solid var(--teal); outline-offset:-3px}
+#medications details summary {padding:.65rem 0}
+#medications ul {list-style:none; padding:0}
+#medications .order-group {border-top:1px solid var(--border)}
+@media(max-width:560px){#visit-meds label {grid-template-columns:1fr;gap:.4rem}}
 @media print {
   body:has(#visit-paper:not([hidden])) :is(main, #record, #visit) > :not(#record, #visit, #visit-paper),
   #visit-paper button, #share-output, #visit-form {display:none!important;}
@@ -523,7 +535,12 @@ th {
   <p id="status" role="status">Checking sign-in…</p>
   <nav hidden><a href="./launch.html">Sign in</a><a href="./health.html">Health check</a></nav>
   <div id="record" hidden>
-  <a href="#visit" id="visit-jump">Prepare for my appointment ↓</a>
+  <nav id="record-links" aria-label="In this record">
+    <a href="#history-title">Clinical history</a>
+    <a href="#visit">Appointment notes</a>
+    <a href="#summary-title">Clinical summary</a>
+    <a href="#sharing-title">Share by QR code</a>
+  </nav>
    <section id="identity" aria-label="Patient details">
   <p>Patient Profile</p>
   <h2 id="name"></h2>
@@ -611,7 +628,7 @@ th {
   <p>Choose a category to review your health information.</p>
 
   <details class="clinical-card">
-    <summary>Medical Conditions</summary>
+    <summary>Conditions &amp; findings</summary>
 
     <div id="conditions" role="status">
       <p>Loading medical conditions…</p>
@@ -627,7 +644,7 @@ th {
   </details>
 
   <details class="clinical-card">
-    <summary>Medications</summary>
+    <summary>Medication orders</summary>
 
     <div id="medications" role="status">
       <p>Loading medications…</p>
@@ -651,6 +668,8 @@ th {
     <label>What do I most want to discuss?
       <textarea name="priority" rows="2" maxlength="800" placeholder="For example, how has my blood pressure changed?"></textarea>
     </label>
+    <details id="visit-symptoms">
+      <summary>Symptoms and timing</summary>
     <fieldset>
       <legend>Symptoms I want to discuss</legend>
       <div class="choices">
@@ -664,22 +683,26 @@ th {
         <textarea name="onset" rows="2" maxlength="1200"></textarea>
       </label>
     </fieldset>
+    </details>
     <details id="visit-review">
       <summary>Review my medications</summary>
       <p>These orders may include past prescriptions. Select what you take today. Leave any item blank to skip it.</p>
       <div id="visit-meds">Loading medication orders…</div>
-    </details>
     <label>Medication changes, other medicines or side effects
       <textarea name="changes" rows="2" maxlength="1200"></textarea>
     </label>
-    <label>Questions for my clinician
+    </details>
+    <details id="visit-questions">
+      <summary>Questions for my clinician</summary>
+      <label>What would I like to ask?
       <textarea name="questions" rows="3" maxlength="1500"></textarea>
     </label>
-    <button type="submit">Preview visit summary</button>
+    </details>
+    <button type="submit">Preview appointment notes</button>
     <button type="button" id="clear-visit" class="secondary">Clear answers</button>
   </form>
   <article id="visit-paper" hidden>
-    <h2 tabindex="-1" id="paper-title">HeartBridge · Visit summary</h2>
+    <h2 tabindex="-1" id="paper-title">HeartBridge · Appointment notes</h2>
     <div id="visit-content"></div>
     <button type="button" id="print-visit">Print or save PDF</button>
     <button type="button" id="edit-visit" class="secondary">Edit answers</button>
@@ -688,16 +711,16 @@ th {
 
 <!-- Allow the patient to preview their health summary -->
 <section aria-labelledby="summary-title">
-  <h2 id="summary-title">My Health Summary</h2>
+  <h2 id="summary-title">My clinical summary</h2>
 
   <p>
-    Create a summary of your recorded health information.
+    Preview the clinical records included in QR sharing. Your appointment notes and medication answers stay out of this summary.
   </p>
 
   <button id="create-summary" type="button">
-    Create Patient Summary
+    Preview clinical summary
   </button>
-  <details><summary>Technical tools</summary>
+  <details><summary>Developer &amp; security tools</summary>
   <button id="test-encryption" type="button">
   Test Encryption
 </button>
@@ -714,7 +737,7 @@ th {
     <!-- Patient-controlled sharing for synthetic sandbox data -->
 <section aria-labelledby="sharing-title">
 
-  <h2 id="sharing-title">Share My Health Summary</h2>
+  <h2 id="sharing-title">Share my clinical summary</h2>
 
   <p>
     Create a link to share your cardiovascular health
@@ -736,7 +759,7 @@ th {
   <br>
 
   <button id="create-link" type="button">
-    Create Health Link
+    Generate sharing QR code
   </button>
 
   <p id="share-status" role="status"></p>
@@ -756,7 +779,7 @@ th {
     <!-- Display the patient's scannable health link -->
 <div id="qr-section" hidden>
 
-  <h3>Scan to View Health Summary</h3>
+  <h3>Scan to view the clinical summary</h3>
 
   <p>
     Open your smartphone camera and scan this QR code
@@ -798,8 +821,16 @@ th {
   function prepareMedicationReview(groups) {
     const box = document.querySelector("#visit-meds");
     box.replaceChildren();
+    const other = document.createElement("details");
+    const heading = document.createElement("summary");
+    heading.textContent = "Review other medication orders";
+    other.append(heading);
+    if (groups.some(group => group.active)) {
+      const title = document.createElement("h3");
+      title.textContent = "Medicines with active orders";
+      box.append(title);
+    }
     for (const group of groups) {
-      if (group.name === "Medication name unavailable") continue;
       const label = document.createElement("label");
       label.textContent = group.name;
       const select = document.createElement("select");
@@ -809,7 +840,11 @@ th {
         select.add(new Option(answer, answer));
       }
       label.append(select);
-      box.append(label);
+      (group.active ? box : other).append(label);
+    }
+    if (other.childElementCount > 1) {
+      other.open = !box.childElementCount;
+      box.append(other);
     }
     if (!box.childElementCount) box.textContent = "No named orders available for review.";
   }
@@ -867,7 +902,7 @@ th {
     paper.hidden = true;
     visitForm.hidden = false;
     content.replaceChildren();
-    document.querySelector("#visit-review").open = false;
+    for (const panel of visitForm.querySelectorAll("details")) panel.open = false;
   }
 
   visitForm.addEventListener("submit", previewVisit);
@@ -1255,85 +1290,88 @@ patientSummary.medications = medications;
     return;
   }
 
-  // Group matching medication names for easier reading.
-// Preserve every original medication order in patientSummary.
-const groupedMedications = new Map();
+  // Organize copies of the order lists. Keep the FHIR resources and their order intact.
+  const named = new Map();
+  const unnamed = [];
+  for (const order of medications) {
+    const name = order.medicationCodeableConcept?.text?.trim()
+      || order.medicationCodeableConcept?.coding?.find(item => item.display?.trim())?.display.trim()
+      || order.medicationReference?.display?.trim();
+    if (!name) {
+      unnamed.push(order);
+      continue;
+    }
+    const key = name.toLowerCase();
+    if (!named.has(key)) named.set(key, {name, orders: [], active: false});
+    const group = named.get(key);
+    group.orders.push(order);
+    if (order.status === "active") group.active = true;
+  }
+  const groups = [...named.values()].sort((a,b) =>
+    Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));
+  prepareMedicationReview(groups);
 
-for (const medication of medications) {
-
-  const name =
-    medication.medicationCodeableConcept?.text ||
-    medication.medicationCodeableConcept?.coding?.[0]?.display ||
-    medication.medicationReference?.display ||
-    "Medication name unavailable";
-
-  // Keep unidentified medication orders separate.
-  const key = name === "Medication name unavailable"
-    ? Symbol()
-    : name.trim().toLowerCase();
-
-  if (!groupedMedications.has(key)) {
-    groupedMedications.set(key, {
-      name: name,
-      orders: []
-    });
+  // Use authoredOn for newest-first history. Undated orders appear last.
+  function newestFirst(a, b) {
+    const first = Date.parse(a.authoredOn);
+    const second = Date.parse(b.authoredOn);
+    return (Number.isFinite(second) ? second : -Infinity) -
+           (Number.isFinite(first) ? first : -Infinity);
   }
 
-  groupedMedications.get(key).orders.push(medication);
-}
-
-// Display medication groups alphabetically.
-const sortedMedications = [...groupedMedications.values()]
-  .sort((a, b) => a.name.localeCompare(b.name));
-
-const list = document.createElement("ul");
-
-prepareMedicationReview(sortedMedications);
-for (const group of sortedMedications) {
-
-  const item = document.createElement("li");
-
-  const title = document.createElement("strong");
-  title.textContent = group.name;
-
-  const count = document.createElement("p");
-  count.className = "record-count";
-
-  count.textContent =
-    group.orders.length +
-    (group.orders.length === 1
-      ? " recorded order"
-      : " recorded orders");
-
-  item.append(title, count);
-
-  // Allow patients to inspect individual medication orders.
-  const details = document.createElement("details");
-  const summary = document.createElement("summary");
-
-  summary.textContent = "View order history";
-  details.appendChild(summary);
-
-  for (const order of group.orders) {
-
-    const history = document.createElement("p");
-
-    const date =
-      displayDate(order.authoredOn) || "Date unavailable";
-
-    const status =
-      order.status || "Status unavailable";
-
-    history.textContent = date + " — " + status;
-
-    details.appendChild(history);
+  // Show the recorded order status, which may differ from what the patient takes.
+  function orderLine(order) {
+    const date = displayDate(order.authoredOn) || "Date unavailable";
+    return date + " · " + (order.status || "Status unavailable").replaceAll("-", " ");
   }
 
-  item.appendChild(details);
-  list.appendChild(item);
-}
+  // Give each order its own row so identical dates and unnamed records remain visible.
+  function historyPanel(label, orders) {
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = label + " (" + orders.length + ")";
+    details.append(summary);
+    for (const order of orders) {
+      const line = document.createElement("p");
+      line.textContent = orderLine(order);
+      details.append(line);
+    }
+    return details;
+  }
 
-container.appendChild(list);
+  const note = document.createElement("p");
+  note.textContent = "An active order means the prescription is marked active. It doesn’t confirm current use.";
+  container.append(note);
+  for (const active of [true, false]) {
+    const section = groups.filter(group => group.active === active);
+    if (!section.length) continue;
+    const title = document.createElement("h3");
+    title.textContent = active ? "Medicines with active orders" : "Other medication orders";
+    const list = document.createElement("ul");
+    for (const group of section) {
+      const item = document.createElement("li");
+      const name = document.createElement("strong");
+      name.textContent = group.name;
+      const [latest, ...rest] = group.orders.sort(newestFirst);
+      const line = document.createElement("p");
+      line.className = "record-count";
+      line.textContent = (latest.authoredOn ? "Latest dated order · " : "") + orderLine(latest);
+      item.append(name, line);
+      if (active && latest.status !== "active") {
+        const activeLine = document.createElement("p");
+        activeLine.textContent = "Also marked active · " + (displayDate(rest.find(order => order.status === "active").authoredOn) || "Date unavailable");
+        item.append(activeLine);
+      }
+      if (rest.length) item.append(historyPanel("More orders", rest));
+      list.append(item);
+    }
+    container.append(title, list);
+  }
+  if (unnamed.length) {
+    const panel = historyPanel("Orders with unavailable names", unnamed.sort(newestFirst));
+    panel.className = "order-group";
+    container.append(panel);
+  }
 }
   // Request Immunization records for the signed-in patient.
 // Read vaccineCode and occurrenceDateTime.
