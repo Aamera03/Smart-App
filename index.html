@@ -339,6 +339,46 @@ button:disabled {
   vertical-align: middle;
   accent-color: var(--teal);
 }
+    /* Patient health summary QR code */
+#qr-section {
+  margin-top: 28px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  background: #f3f9f9;
+  border-radius: 16px;
+  text-align: center;
+}
+
+#qr-section h3 {
+  color: var(--navy);
+  margin-bottom: 10px;
+}
+
+#qr-code {
+  display: inline-block;
+  background: white;
+  padding: 24px;
+  margin: 20px auto;
+  border-radius: 12px;
+  max-width: 100%;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+#qr-code img,
+#qr-code canvas {
+  max-width: 100%;
+  height: auto !important;
+}
+
+.qr-warning {
+  color: #714500;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+#hide-qr {
+  background: var(--navy);
+}
 </style>
 </head>
 <body>
@@ -478,13 +518,40 @@ button:disabled {
     <button id="copy-link" type="button">
       Copy Health Link
     </button>
+    <!-- Display the patient's scannable health link -->
+<div id="qr-section" hidden>
+
+  <h3>Scan to View Health Summary</h3>
+
+  <p>
+    Open your smartphone camera and scan this QR code
+    to view the shared health summary.
+  </p>
+
+  <div id="qr-code"
+       role="img"
+       aria-label="QR code for the shared health summary">
+  </div>
+
+  <p class="qr-warning">
+    Only share this code with someone you trust.
+    Anyone with this QR code may access the summary.
+  </p>
+
+  <button id="hide-qr" type="button">
+    Hide QR Code
+  </button>
+
+</div>
   </div>
 
 </section>
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
-<script>
+<!-- Generate QR codes locally in the browser -->
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script>
   const missing = "Not recorded";
   // Keep the signed-in patient's clinical resources in memory.
 // These will be used later to build the patient summary.
@@ -1181,6 +1248,38 @@ function base64url(value) {
     .replace(/\//g, "_")
     .replace(/=+$/, "");
 }
+    // Generate a QR code from the SMART Health Link viewer URL.
+// Create the image locally inside the browser.
+// The patient should see a scannable black-and-white QR code.
+function drawQrCode(link) {
+
+  const container = document.querySelector("#qr-code");
+  const section = document.querySelector("#qr-section");
+
+  // Remove any previously generated QR code.
+  container.replaceChildren();
+
+  // Check that the QR code library loaded.
+  if (typeof QRCode === "undefined") {
+    throw new Error("QR code library unavailable.");
+  }
+
+  // Create the scannable QR code.
+  new QRCode(container, {
+    text: link,
+    width: 256,
+    height: 256,
+    colorDark: "#000000",
+    colorLight: "#ffffff",
+    correctLevel: QRCode.CorrectLevel.M
+  });
+
+  // Avoid displaying the sensitive link in a hover tooltip.
+  container.removeAttribute("title");
+
+  // Make the QR code visible.
+  section.hidden = false;
+}
   // Create a SMART Health Link for a simulated patient.
 // Build and encrypt the saved FHIR document.
 // Upload only the encrypted document to the public demo API.
@@ -1203,6 +1302,9 @@ async function createHealthLink() {
   button.disabled = true;
   output.hidden = true;
   linkBox.value = "";
+  // Clear the previous QR code before creating a new link.
+document.querySelector("#qr-section").hidden = true;
+document.querySelector("#qr-code").replaceChildren();
 
   try {
 
@@ -1277,11 +1379,25 @@ async function createHealthLink() {
       "https://viewer.tcpdev.org/shlink.html#" + smartLink;
 
     // Step 8: Display the completed link.
-    linkBox.value = viewerLink;
-    output.hidden = false;
+    // Display the generated SMART Health Link.
+linkBox.value = viewerLink;
+output.hidden = false;
 
-    status.textContent =
-      "Health link created. Only share it with someone you trust.";
+// Generate a QR code using the same viewer link.
+try {
+
+  drawQrCode(viewerLink);
+
+  status.textContent =
+    "Health link and QR code created successfully.";
+
+} catch {
+
+  status.textContent =
+    "Health link created, but the QR code could not be generated. " +
+    "You can still copy the link.";
+
+}
 
   } catch (error) {
 
@@ -1370,7 +1486,22 @@ document.querySelector("#create-link")
 // Copy the generated link when requested.
 document.querySelector("#copy-link")
   .addEventListener("click", copyHealthLink);
-  start();
+  // Remove the visible QR code when the patient requests privacy.
+// This hides the image but does not revoke the shared link.
+function hideQrCode() {
+
+  document.querySelector("#qr-section").hidden = true;
+
+  document.querySelector("#qr-code").replaceChildren();
+
+  document.querySelector("#share-status").textContent =
+    "QR code hidden. Your shared link may still be accessible.";
+}
+
+// Connect the privacy button to the function.
+document.querySelector("#hide-qr")
+  .addEventListener("click", hideQrCode);
+    start();
 </script>
 </body>
 </html>
