@@ -264,6 +264,40 @@
       font-size: 1.65rem;
     }
   }
+    /* Expandable clinical history cards */
+.clinical-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-top: 14px;
+  background: white;
+  overflow: hidden;
+}
+
+.clinical-card summary {
+  padding: 18px;
+  cursor: pointer;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.clinical-card summary:hover {
+  background: #f0f8f8;
+}
+
+.clinical-card[open] summary {
+  background: #e7f4f3;
+  color: var(--teal);
+  border-bottom: 1px solid var(--border);
+}
+
+.clinical-card > div {
+  padding: 16px 20px;
+}
+
+.clinical-card ul {
+  margin-top: 0;
+}
 </style>
 </head>
 <body>
@@ -296,12 +330,45 @@
       <div id="results" role="status"><p>Loading results…</p><dl id="rows"></dl></div>
     </section>
     <!-- Display the patient's medical conditions -->
-<section aria-labelledby="conditions-title">
-  <h2 id="conditions-title">Medical Conditions</h2>
+<!-- Expandable clinical history -->
+<section aria-labelledby="history-title">
 
-  <div id="conditions" role="status">
-    <p>Loading medical conditions…</p>
-  </div>
+  <h2 id="history-title">Clinical History</h2>
+
+  <p>Choose a category to review your health information.</p>
+
+  <details class="clinical-card">
+    <summary>Medical Conditions</summary>
+
+    <div id="conditions" role="status">
+      <p>Loading medical conditions…</p>
+    </div>
+  </details>
+
+  <details class="clinical-card">
+    <summary>Allergies</summary>
+
+    <div id="allergies" role="status">
+      <p>Loading allergies…</p>
+    </div>
+  </details>
+
+  <details class="clinical-card">
+    <summary>Medications</summary>
+
+    <div id="medications" role="status">
+      <p>Loading medications…</p>
+    </div>
+  </details>
+
+  <details class="clinical-card">
+    <summary>Immunizations</summary>
+
+    <div id="immunizations" role="status">
+      <p>Loading immunizations…</p>
+    </div>
+  </details>
+
 </section>
     <!-- Display patient allergies -->
 <section aria-labelledby="allergies-title">
