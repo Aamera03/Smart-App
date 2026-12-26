@@ -1,511 +1,454 @@
 # HeartBridge
 
-### Cardiovascular Health and Visit Preparation Dashboard
+A patient-facing SMART on FHIR application that helps patients
+review their cardiovascular health, understand their clinical
+history, prepare for medical appointments and share selected
+health information with healthcare providers.
 
-HeartBridge helps patients understand their cardiovascular health,
-review their medical history, prepare for healthcare appointments
-and share selected health information with healthcare providers.
+It runs as static HTML, CSS and JavaScript files on GitHub Pages
+against the SMART Health IT R4 sandbox, which contains synthetic
+patient records.
 
-The application runs in a web browser using HTML, CSS and
-JavaScript. It is hosted on GitHub Pages and connects to the
-SMART Health IT FHIR R4 sandbox.
+- App: https://aamera03.github.io/Smart-App/
+- Repository: https://github.com/Aamera03/Smart-App
 
-The sandbox contains synthetic patient records used for
-educational and development purposes.
+## Launch instructions
 
-## Project Links
-
-- [Live Application](https://aamera03.github.io/Smart-App/)
-- [GitHub Repository](https://github.com/Aamera03/Smart-App)
-- [Health Check](https://aamera03.github.io/Smart-App/health.html)
-
-## Launch Instructions
-
-| Setting | Details |
+| Item | Value |
 |---|---|
-| URL to open | https://aamera03.github.io/Smart-App/ |
-| Sandbox | [SMART Health IT](https://launch.smarthealthit.org/) |
-| FHIR version | R4 |
-| Launch mode | Patient Standalone |
-| Client ID | `my_web_app` |
-| Settings to enter | None. Already configured in the application. |
-| Installation | No installation required |
+| First URL to open | https://aamera03.github.io/Smart-App/ |
+| Sandbox | SMART Health IT R4 sandbox ([launch.smarthealthit.org](https://launch.smarthealthit.org/)). No separate launcher setup is required. The sandbox settings are configured in `launch.html`. |
+| Launch mode | Patient standalone launch (sandbox launch type 3) |
+| Settings to enter | None. The application is already configured in `launch.html` (see Requirement 3). |
 
 ### Steps
 
-1. Open the [HeartBridge application](https://aamera03.github.io/Smart-App/).
-2. Click **Sign in**.
-3. Select a synthetic patient from the SMART Health IT sandbox.
-4. Review and approve the requested permissions.
-5. Wait for the browser to return to HeartBridge.
-6. Explore the patient dashboard and available clinical information.
-7. Click **Sign out** when finished.
+1. Open the application URL above. The HeartBridge home page
+   displays **Sign in** and **Health check**.
 
-### Expected Result
+2. Select **Sign in**. This opens `launch.html` and redirects
+   the browser to the SMART Health IT sandbox.
 
-After successful authorization, the application displays the
-selected patient's profile, health measurements, cardiovascular
-trends and available clinical history.
+3. On the patient login screen, select a synthetic patient
+   and proceed with sign-in.
 
-The information displayed depends on the selected patient's
-available records.
+4. Review the requested permissions and approve the
+   application launch.
 
----
+5. The browser returns to `index.html`. A successful launch
+   displays the HeartBridge dashboard with the selected
+   patient's profile, health measurements, clinical history
+   and a **Sign out** option.
 
-## Requirement 1: Working App and Clear Purpose
+6. Under **Cardiovascular Trends**, select Blood Pressure,
+   HDL or LDL to explore historical measurements. Select
+   **View measurement data** to review individual values
+   and dates.
 
-### Who is it for?
+7. Expand **Clinical History** to review medical conditions,
+   social and environmental factors, allergies, medication
+   orders and immunizations.
 
-HeartBridge is designed for patients who want to understand their
-cardiovascular health and prepare for appointments with their
-healthcare providers.
+8. Select **Appointment notes** to enter simulated symptoms,
+   review medications and prepare questions for a clinician.
+   Select **Preview appointment notes** to review, edit or
+   print the appointment summary.
 
-### What problem does it address?
+9. Under **My clinical summary**, choose the information
+   to share and select **Preview clinical summary**.
+   Expand **View FHIR document** to inspect the generated
+   document Bundle.
 
-Patients may have difficulty remembering their medical history,
-medications, previous test results and questions during healthcare
-appointments.
+10. Under **Share my clinical summary**, confirm consent
+    using simulated patient data and select
+    **Generate sharing QR code**.
 
-HeartBridge brings this information together in one place and
-helps patients prepare for more informed conversations with
-their healthcare providers.
+11. Scan the QR code using a smartphone or select
+    **Copy Health Link** and open the link in a private
+    browser window to view the shared information.
 
-### What can the user do?
+12. Select **Sign out** to end the application session.
 
-- View personal demographics and medical record number (MRN).
-- Review height, weight, BMI, blood pressure and cholesterol.
-- Explore historical cardiovascular measurements.
-- Review medical conditions, allergies and immunizations.
-- Review medication orders and their recorded status.
-- Document symptoms, concerns and appointment questions.
+[health.html](https://aamera03.github.io/Smart-App/health.html)
+confirms that GitHub Pages is serving the application.
+
+If sign-in fails, close the tab and start again from step 1.
+The available clinical information may vary depending on the
+synthetic patient selected.
+
+## Requirement 1: Working app and clear purpose
+
+**Who it is for:** Patients who want to understand their
+cardiovascular health, review their medical information and
+prepare for healthcare appointments.
+
+**Problem:** Patients may have difficulty keeping track of
+their blood pressure, cholesterol results, medications and
+medical history across different healthcare visits. They may
+also forget important symptoms or questions during appointments
+and repeatedly provide information that already exists in
+their health records.
+
+**What the user can do:**
+
+- View patient demographics, age and medical record number (MRN).
+- Review the latest height, weight, BMI, blood pressure,
+  HDL and LDL cholesterol measurements.
+- Explore historical cardiovascular measurements through
+  interactive charts and tables.
+- Review categorized clinical history, medication orders,
+  allergies and immunizations.
+- Review medication order dates and statuses.
+- Record symptoms, medication concerns and questions for
+  an upcoming appointment.
 - Generate and print personalized appointment notes.
-- Select clinical information to share through a QR code.
+- Select which clinical information to include in a
+  patient summary.
+- Share the selected information through a SMART Health Link
+  and QR code.
 
-### Changes from the Starter App
+**Changes from the starter app:**
 
-| Feature added or improved | Purpose |
-|---|---|
-| HeartBridge branding | Create a cardiovascular-focused application |
-| Health measurement cards | Make important results easier to locate |
-| Interactive trend charts | Compare measurements across visits |
-| Measurement tables | Provide accessible numerical information |
-| Categorized clinical history | Separate medical conditions from social findings |
-| Grouped medication orders | Reduce repeated information |
-| Appointment preparation | Help patients organize concerns before visits |
-| Selective sharing | Give patients control over shared information |
-| Responsive design | Improve the experience on mobile devices |
+I started with a patient standalone SMART on FHIR application
+that retrieved and displayed information for a selected patient.
+I developed HeartBridge into a cardiovascular health and visit
+preparation dashboard.
 
----
+I added interactive cardiovascular charts, measurement cards,
+a responsive layout, categorized clinical history, grouped
+medication orders and a printable appointment preparation
+feature. I also customized the sharing workflow to allow
+patients to select which information they want to include
+before generating a SMART Health Link and QR code.
 
-## Requirement 2: FHIR Data Retrieval and Use
+## Requirement 2: FHIR data retrieval and use
 
-### Sandbox
+**Sandbox:** `https://launch.smarthealthit.org/v/r4/sim/{encodedLaunchOptions}/fhir`
+(FHIR R4, synthetic patient data).
 
-HeartBridge retrieves synthetic patient data from the
-[SMART Health IT R4 Sandbox](https://launch.smarthealthit.org/).
+The application retrieves six FHIR resource types.
 
-The application retrieves six FHIR resource types using
-read-only requests.
-
-### FHIR Resources and Requests
-
-| FHIR Resource | Request | Used for |
+| Resource | Requests (all GET) | Used for |
 |---|---|---|
-| Patient | `GET Patient/{id}` | Name, gender, birth date and MRN |
-| Observation | `GET Observation?patient={id}&code={codes}` | Health measurements and cardiovascular trends |
-| Condition | `GET Condition?patient={id}` | Medical conditions and clinical findings |
-| AllergyIntolerance | `GET AllergyIntolerance?patient={id}` | Recorded allergies |
-| MedicationRequest | `GET MedicationRequest?patient={id}` | Medication orders, dates and status |
-| Immunization | `GET Immunization?patient={id}` | Vaccination history |
+| Patient | `Patient/{id}` | Patient name, gender, birth date, calculated age and MRN |
+| Condition | `Condition?patient={id}` | Medical conditions, social findings and care reminders |
+| AllergyIntolerance | `AllergyIntolerance?patient={id}` | Recorded allergies |
+| MedicationRequest | `MedicationRequest?patient={id}` | Medication names, order history, dates and statuses |
+| Immunization | `Immunization?patient={id}` | Vaccination history and administration dates |
+| Observation | `Observation?patient={id}&code={codes}` | Health measurements and cardiovascular trends |
 
-All clinical data retrieval requests listed above use GET.
+**Observation codes:** The application uses LOINC codes to
+request specific measurements.
 
-### How the Resources Relate
-
-The Patient resource represents the selected patient.
-
-Other clinical resources are associated with that patient through
-FHIR references such as `subject` and `patient`.
-
-HeartBridge uses the authorized patient's ID to request the
-corresponding clinical records.
-
-### How the Data Is Retrieved
-
-The application retrieves the selected patient using:
-
-```javascript
-const patient = await client.patient.read();
-```
-
-The patient's ID is obtained dynamically using:
-
-```javascript
-const patientId = client.patient.id;
-```
-
-For example, medical conditions are retrieved using:
-
-```javascript
-const conditions = await client.request(
-  "Condition?patient=" + encodeURIComponent(patientId),
-  { flat: true, pageLimit: 0 }
-);
-```
-
-- `flat: true` returns the resources as a list.
-- `pageLimit: 0` retrieves all available result pages.
-- `client.patient.id` identifies the selected patient.
-
-FHIR search results are normally returned in a searchset Bundle.
-The FHIR client library simplifies these results into arrays for
-processing and display.
-
-### LOINC Codes Used
-
-HeartBridge uses standardized LOINC codes to identify observations.
-
-| Measurement | LOINC Code |
+| Measurement | LOINC code |
 |---|---|
 | Height | `8302-2` |
 | Weight | `29463-7` |
-| Body Mass Index (BMI) | `39156-5` |
+| Body mass index (BMI) | `39156-5` |
 | Blood pressure panel | `85354-9` |
 | Systolic blood pressure | `8480-6` |
 | Diastolic blood pressure | `8462-4` |
 | HDL cholesterol | `2085-9` |
 | Calculated LDL cholesterol | `13457-7` |
 
-### How the Application Uses the Data
+**How the resources relate:**
 
-- Displays the latest available measurements.
-- Uses historical observations to generate charts.
-- Groups repeated medication orders.
-- Displays record counts and medication order history.
-- Organizes selected conditions using SNOMED CT codes.
-- Sorts immunizations from newest to oldest.
-- Uses retrieved resources to create a patient summary.
+The Patient resource represents the selected patient.
+Clinical resources reference the patient through their
+`subject` or `patient` fields.
 
-The original clinical resources are retained in browser memory
-for summary generation.
+The application uses `client.patient.id` from the authorized
+SMART session to retrieve the corresponding patient records.
 
----
+The MRN is retrieved from `Patient.identifier` when the
+identifier type code is `MR`. Blood pressure values are read
+from the Observation's `component` fields or separate systolic
+and diastolic observations.
 
-## Requirement 3: SMART Workflow and Settings
+**Search results and counts:**
 
-### Library
+FHIR searches return searchset Bundles containing matching
+resources. The application uses `{ flat: true, pageLimit: 0 }`
+to retrieve all available pages and return the resources
+as arrays.
 
-HeartBridge uses the SMART on FHIR JavaScript Client Library
-(fhirclient version 3.0.1).
+Record counts are calculated from the retrieved arrays.
+Medication orders with matching descriptions are grouped
+for display, while the original records are retained.
 
-- [SMART FHIR Client Documentation](https://docs.smarthealthit.org/client-js/)
-- [FHIR Client Library](https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js)
+**Code:** The clinical requests and data processing functions
+are located in [index.html](index.html).
 
-### SMART Configuration
-
-| Component | Implementation in HeartBridge |
+| Function | Purpose |
 |---|---|
-| Launch type | Patient Standalone |
-| FHIR server | SMART Health IT R4 Sandbox |
-| Issuer (`iss`) | Dynamically constructed using `sandboxIss` |
-| Client ID | `my_web_app` |
-| Authorization | OAuth 2.0 authorization code flow |
-| Redirect URI | `index.html` |
-| Starting authorization | `FHIR.oauth2.authorize()` |
-| Completing authorization | `FHIR.oauth2.ready()` |
-| Patient context | `client.patient.id` |
+| `start()` | Establishes the authorized FHIR client and loads patient information |
+| `showPatient()` | Displays patient demographics |
+| `getMRN()` | Retrieves the medical record number |
+| `loadResults()` | Requests observations and identifies the latest measurements |
+| `pressure()` | Extracts systolic and diastolic blood pressure |
+| `getTrendData()` | Filters and sorts historical measurements |
+| `showTrend()` | Displays interactive charts and measurement tables |
+| `loadConditions()` | Retrieves condition records |
+| `conditionSection()` | Categorizes recognized clinical and social findings |
+| `loadAllergies()` | Retrieves allergy information |
+| `loadMedications()` | Retrieves and organizes medication orders |
+| `loadImmunizations()` | Retrieves and sorts vaccination records |
 
-### Launch Type
+The retrieved resources are stored in `patientSummary` in
+browser memory and reused to generate the selected clinical
+summary.
 
-HeartBridge uses a standalone patient launch.
+## Requirement 3: SMART workflow and settings
 
-The patient opens the application independently through GitHub
-Pages. The number `3` in the sandbox launch options specifies
-a patient standalone launch.
+**Library:** FHIR Client JavaScript (`fhirclient`) version 3.0.1,
+loaded from [jsDelivr](https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js).
 
-The patient context is established during sandbox authorization.
+| Component | In this application |
+|---|---|
+| Launch type | Patient standalone launch. The patient selects Sign in, which opens `launch.html`. The sandbox launch type is `3`, configured in the `launchOptions` array. The application requests patient context using `launch/patient`. |
+| FHIR server base URL (`iss`) | The `sandboxIss` variable is constructed using `https://launch.smarthealthit.org/v/r4/sim/{encodedLaunchOptions}/fhir`. The SMART client library uses server discovery, including the `.well-known/smart-configuration` endpoint, to identify the authorization and token endpoints. |
+| Client ID | `my_web_app` identifies the public application to the authorization server. It is publicly visible and is different from a private client secret or temporary access token. The application does not embed a client secret. |
+| Scopes | `launch/patient` requests patient context. `openid` requests OpenID Connect authentication, and `fhirUser` requests the authenticated user's FHIR identity. Patient-level read scopes provide access to the clinical resources listed below. |
+| Redirect URI | `index.html`, resolved to `https://aamera03.github.io/Smart-App/index.html`. The browser returns here after authorization. For a registered application, this URI must match the registered redirect URI to prevent authorization codes from being delivered to an unauthorized location. |
+| Starting authorization | `launch.html` calls `FHIR.oauth2.authorize()` with the client ID, scopes, redirect URI and issuer. The library performs discovery, prepares authorization state and redirects the browser to the authorization server. |
+| Completing authorization | `index.html` calls `FHIR.oauth2.ready()`. The library handles the authorization response, verifies the state, exchanges the authorization code for an access token when required and returns an authorized FHIR client. The client uses the access token to make authorized FHIR requests. |
 
-### FHIR Server and Issuer
-
-The issuer identifies the FHIR server that the application
-connects to.
-
-The application constructs its issuer using the following
-sandbox address and encoded launch options:
-
-`https://launch.smarthealthit.org/v/r4/sim/`
-
-The resulting FHIR server URL is stored in `sandboxIss`.
-
-The SMART client library discovers the authorization and token
-endpoints using the server's SMART configuration.
-
-### Client ID
-
-The application uses the public client ID `my_web_app`.
-
-The client ID identifies the application. A client secret is a
-private credential, while an access token is used to authorize
-requests after successful authorization.
-
-HeartBridge is a public browser-based application and does not
-embed a client secret.
-
-### Scopes
-
-The application requests the following scopes.
+### Requested scopes
 
 | Scope | Purpose |
 |---|---|
-| `launch/patient` | Request patient launch context |
+| `launch/patient` | Establish the selected patient context |
 | `openid` | Request OpenID Connect authentication |
 | `fhirUser` | Request the authenticated user's FHIR identity |
 | `patient/Patient.read` | Read patient demographics |
-| `patient/Observation.read` | Read clinical measurements |
-| `patient/Condition.read` | Read medical conditions |
+| `patient/Observation.read` | Read health measurements and laboratory results |
+| `patient/Condition.read` | Read medical conditions and clinical findings |
 | `patient/AllergyIntolerance.read` | Read allergy records |
 | `patient/MedicationRequest.read` | Read medication orders |
 | `patient/Immunization.read` | Read immunization records |
 
-The authorization server determines which permissions are
-granted. Granted scopes may differ from the requested scopes.
+The authorization server determines the permissions granted.
+These may differ from the requested scopes. If access to a
+resource is denied, the application displays an error message
+for the affected request.
 
-### Redirect URI
+### Authorization flow
 
-The application redirects to:
+`launch.html` → SMART configuration discovery → Patient login
+and authorization → Redirect to `index.html` with an
+authorization code and state → Exchange authorization code
+for an access token → Authorized FHIR requests → Patient dashboard.
 
-`https://aamera03.github.io/Smart-App/index.html`
+The application uses `FHIR.oauth2.ready()` followed by
+`client.patient.read()` to retrieve the selected patient.
 
-This is where the browser returns after authorization.
+The remaining clinical requests use the authorized client
+and patient ID.
 
-For a registered SMART application, the redirect URI must match
-the URI configured with the authorization server.
+## Requirement 4: Accurate and understandable information
 
-### Starting Authorization
+- Health measurements are displayed using readable labels,
+  values, units and available measurement dates.
+- The latest observations are selected using
+  `effectiveDateTime` or `issued`.
+- Measurements are rounded for readability, and units such
+  as `mm[Hg]` are displayed as `mmHg`.
+- Missing measurement values display **Not recorded**.
+- Loading messages appear while clinical information
+  is being retrieved.
+- Failed requests display plain-language error messages.
+- If no matching observations are returned, the application
+  displays an empty-state message.
+- Missing allergy records do not establish that the
+  patient has no allergies.
+- A single measurement is accompanied by a message explaining
+  that additional measurements are needed to establish a trend.
+- Medication orders are organized by status and date.
+  An active prescription does not confirm that a patient
+  is currently taking the medication.
+- Social and environmental findings are separated from
+  medical conditions using selected SNOMED CT codes and
+  terminology information.
 
-File: [launch.html](launch.html)
+**Limitations:**
 
-The application starts authorization using:
+The application displays information available in the
+selected sandbox record. Cardiovascular charts depend on
+available historical measurements. Blood pressure charts
+require complete panels, and cholesterol charts use
+compatible mg/dL measurements.
 
-```javascript
-FHIR.oauth2.authorize({
-  clientId: "my_web_app",
-  scope: "launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/Condition.read patient/AllergyIntolerance.read patient/MedicationRequest.read patient/Immunization.read",
-  redirectUri: "index.html",
-  iss: sandboxIss
-});
-```
+Chart spacing represents recorded visits, and the time between
+visits may vary. Clinical categorization uses a limited set of
+terminology rules, so some records may remain unclassified.
 
-This directs the browser to the authorization server, where
-the patient signs in and approves access.
+HeartBridge does not provide medical diagnoses or treatment
+recommendations.
 
-### Completing Authorization
+## Requirement 5: Responsible development
 
-File: [index.html](index.html)
+**Synthetic data:** HeartBridge connects to the SMART Health IT
+R4 sandbox and is intended for synthetic patient data only.
+Simulated information should also be used when completing
+appointment notes.
 
-```javascript
-client = await FHIR.oauth2.ready();
-```
+**Secret protection:** HeartBridge is a public browser-based
+application. The client ID is public, and no client secret is
+required for the sandbox configuration. The FHIR client library
+manages authorization and access tokens in the browser session.
+Signing out clears session storage.
 
-After successful authorization, the browser returns to the
-application with an authorization code.
+Passwords, access tokens, authorization codes and private
+credentials must be kept out of the public repository and
+recorded demonstration.
 
-The SMART client library handles the authorization response
-and exchanges the authorization code for an access token.
+The SMART Health Link encryption key is generated in the
+browser and included in the URL fragment. Generated links
+and QR codes must be protected because anyone with a copy
+may access the shared information.
 
-The authorized client then uses the access token to make
-FHIR requests for the selected patient.
+**Patient privacy:** Appointment responses are held temporarily
+in the browser. Reloading the application or signing out clears
+the responses.
 
-### SMART Authorization Flow
+Sensitive sharing categories are unchecked by default.
+Patients can preview their selected information before
+confirming the upload. MRN, address and contact fields are
+excluded from the shared patient profile. Removing demographic
+information does not guarantee anonymity.
+
+**Limitations:** The application uses read-only FHIR access
+and does not create, update or delete clinical records on the
+FHIR server.
+
+Encrypted summaries are uploaded to the public demonstration
+service `api.vaxx.link`. Existing links are not automatically
+revoked when a new link is generated.
+
+Production use would require additional privacy safeguards,
+secure hosting, access controls, expiration and revocation
+mechanisms, and formal interoperability validation.
+
+## Requirement 6: Kill the Clipboard feature
+
+**Applicable: Yes.**
+
+HeartBridge supports patient-directed information sharing
+through an IPS-style clinical summary, SMART Health Links
+and QR codes.
+
+### What the patient can share
+
+- Patient name, birth date and gender.
+- Blood pressure.
+- HDL and LDL cholesterol.
+- Height, weight and BMI.
+- Medical conditions and history.
+- Medication orders.
+- Allergies and immunizations.
+- Social and environmental information.
+- Care reminders and other findings.
+- Patient-entered appointment notes.
+
+The patient can select the information relevant to their
+appointment. Sensitive categories and appointment notes
+are excluded by default.
+
+For example, a patient visiting a cardiologist can select
+blood pressure and cholesterol results without including
+unrelated social information.
+
+Medication review dropdown responses remain local and are
+included in the printable appointment notes.
+
+### How it works
+
+| Step | Implementation |
+|---|---|
+| Retrieve | Retrieve clinical resources from the SMART Health IT sandbox |
+| Assemble | `selectedBundle()` filters the selected information and `buildIpsBundle()` creates a FHIR document Bundle |
+| Encrypt | `encryptSummary()` encrypts the document using AES-256-GCM through the JOSE library |
+| Upload | `createHealthLink()` requests a hosting location and uploads the encrypted document |
+| Share | The application creates a SMART Health Link and `drawQrCode()` generates the QR code |
+| View | A compatible viewer retrieves and decrypts the selected clinical summary |
+
+The document Bundle contains a Composition as its first
+resource. The Composition organizes the selected clinical
+information into sections.
+
+The application generates a random 256-bit encryption key
+and encrypts the document locally using JSON Web Encryption
+(JWE).
+
+The SMART Health Link payload contains the manifest URL,
+decryption key and document label. The QR code is generated
+locally using QRCode.js.
+
+The recipient can scan the QR code or open the copied
+Health Link to view the shared information.
+
+### How it reduces repeated data entry
+
+HeartBridge supports the goal of the CMS Kill the Clipboard
+initiative by allowing patients to electronically share
+existing clinical information.
+
+This could reduce the need for patients to repeatedly recall
+and manually enter their medications, medical history,
+allergies and laboratory results during healthcare visits.
+
+### Current functionality and future improvements
+
+The application currently supports selective information
+sharing, encrypted document generation, QR codes and viewing
+through a compatible SMART Health Link viewer.
+
+The summary follows an IPS-style structure but has not been
+formally validated for full International Patient Summary
+conformance.
+
+Future improvements could include direct EHR integration,
+expiring sharing links, link revocation and additional
+patient-controlled access settings.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| [launch.html](launch.html) | Starts patient standalone authorization using `FHIR.oauth2.authorize()` |
+| [index.html](index.html) | OAuth redirect target and main application containing the dashboard, FHIR requests, charts, appointment preparation and sharing |
+| [health.html](health.html) | Static hosting health check |
+| [launch/](launch/) | Contains an additional sandbox patient launch page |
+| [prompts/](prompts/) | Contains development prompt documentation for observations and UI improvements |
+| [.nojekyll](.nojekyll) | Allows GitHub Pages to serve static files without Jekyll processing |
+| [.gitattributes](.gitattributes) | Defines Git text-file handling settings |
+| [README.md](README.md) | Application documentation and launch instructions |
+
+## Diagrams
+
+### SMART on FHIR authorization and data retrieval
 
 ```mermaid
 sequenceDiagram
     participant P as Patient
     participant A as HeartBridge
     participant S as Authorization Server
-    participant F as FHIR Server
+    participant F as FHIR Sandbox
 
-    P->>A: Open app and click Sign in
+    P->>A: Open application and select Sign in
     A->>F: Discover SMART configuration
     F-->>A: Authorization and token endpoints
-    A->>S: Start authorization
+    A->>S: Start SMART authorization
     P->>S: Sign in and approve access
-    S-->>A: Redirect with authorization code
+    S-->>A: Redirect with authorization code and state
     A->>S: Exchange code for access token
     S-->>A: Access token and patient context
     A->>F: Authorized FHIR requests
     F-->>A: Patient and clinical resources
-    A-->>P: Display dashboard
+    A-->>P: Display HeartBridge dashboard
 ```
 
----
-
-## Requirement 4: Accurate and Understandable Information
-
-HeartBridge presents clinical information using patient-friendly
-labels, measurement cards, interactive charts, tables and
-expandable sections.
-
-Measurement values include their units and available dates.
-
-### Handling Missing Data and Errors
-
-| Situation | Application behaviour |
-|---|---|
-| Data is loading | Displays a loading message |
-| Missing measurement | Displays Not recorded |
-| Missing MRN | Displays Not recorded |
-| No matching observations | Displays an empty-state message |
-| No allergy records | Displays No allergies recorded |
-| Failed clinical request | Displays an error message |
-| Missing medication name | Groups orders with unavailable names |
-| One historical measurement | Explains that more data is required for a trend |
-| Failed authorization | Displays a sign-in message or error |
-
-### Data Limitations
-
-- Missing allergy information does not establish that a patient
-  has no allergies.
-- An active medication order does not confirm current medication use.
-- Historical measurements depend on available patient records.
-- Chart spacing represents visit order rather than exact elapsed time.
-- Blood pressure trends require complete blood pressure panels.
-- Cholesterol charts use compatible mg/dL measurements.
-- Clinical categorization uses a limited set of terminology rules.
-- The shared summary contains selected clinical information and
-  may not represent the complete medical record.
-
-HeartBridge does not provide diagnoses or treatment recommendations.
-
----
-
-## Requirement 5: Responsible Development
-
-### Synthetic Data
-
-HeartBridge uses synthetic patient records from the SMART Health
-IT sandbox.
-
-Only simulated information should be entered into appointment
-notes or used during demonstrations.
-
-### Secret Protection
-
-- The application uses a public client ID.
-- No client secret is embedded in the application.
-- Authorization and access-token handling are managed by the
-  SMART client library.
-- Passwords, access tokens and private credentials must remain
-  outside the public repository.
-- Generated SMART Health Links and QR codes must be protected
-  because they contain access information.
-
-### Privacy
-
-- The application requests read-only access to FHIR resources.
-- Original patient records are not modified.
-- Appointment responses are temporarily held in the browser.
-- Reloading the application or signing out clears appointment answers.
-- Sensitive sharing categories are unchecked by default.
-- Patients can preview selected information before sharing.
-- The patient must confirm consent before uploading a summary.
-- MRN, address and contact fields are excluded from the shared profile.
-
-### Implementation Limitations
-
-HeartBridge is an educational prototype.
-
-The application uses a public demonstration hosting service
-for encrypted health information sharing.
-
-Anyone who obtains a generated Health Link may access the
-shared summary. Hiding the QR code or creating another link
-does not revoke previous links.
-
-The application is not intended for real patient data or
-clinical decision-making.
-
-Production use would require additional security controls,
-access management, privacy safeguards and interoperability
-validation.
-
----
-
-## Requirement 6: Kill the Clipboard Feature
-
-**Applicable: Yes**
-
-HeartBridge supports patient-directed information sharing
-through an IPS-style patient summary, SMART Health Links
-and QR codes.
-
-### Purpose
-
-Patients are often required to repeatedly provide their medical
-history, medications and other health information during
-healthcare visits.
-
-This feature demonstrates how existing electronic health
-information can be shared with healthcare providers to reduce
-repetitive paperwork and manual data entry.
-
-### Information Available for Sharing
-
-- Patient demographics
-- Blood pressure
-- HDL and LDL cholesterol
-- Height, weight and BMI
-- Medical conditions
-- Medication orders
-- Allergies
-- Immunizations
-- Social and environmental information
-- Care reminders
-- Other clinical findings
-- Patient-entered appointment notes
-
-Patients can choose which categories to include.
-
-Social information, care reminders, other findings and
-appointment notes are excluded by default.
-
-Medication review dropdown responses remain local.
-
-### How to Create a SMART Health Link
-
-1. Sign in and select a synthetic patient.
-2. Navigate to **My clinical summary**.
-3. Select the information to share.
-4. Click **Preview clinical summary**.
-5. Review the selected information and resource counts.
-6. Confirm the simulated-data consent checkbox.
-7. Click **Generate sharing QR code**.
-8. Scan the QR code or open the copied Health Link.
-9. Review the shared information in the receiving viewer.
-
-### How the Sharing Process Works
-
-| Step | Description |
-|---|---|
-| Retrieve | Retrieve patient information from the FHIR sandbox |
-| Assemble | Organize selected resources into a FHIR document Bundle |
-| Encrypt | Encrypt the document using AES-256-GCM |
-| Upload | Upload the encrypted document to the demonstration hosting service |
-| Share | Generate a SMART Health Link and QR code |
-| View | Retrieve and decrypt the document using a compatible viewer |
-
-The FHIR document contains a Composition that organizes the
-selected clinical information into sections.
-
-The application uses the JOSE library for JSON Web Encryption
-and generates a random 256-bit encryption key.
-
-The SMART Health Link contains the manifest URL, encryption
-key and document label.
-
-The QR code is generated locally using QRCode.js.
-
-### SMART Health Link Sequence Diagram
+### SMART Health Link sharing
 
 ```mermaid
 sequenceDiagram
@@ -515,101 +458,43 @@ sequenceDiagram
     participant H as SHL Hosting Service
     participant V as Recipient Viewer
 
-    A->>F: Retrieve authorized clinical records
+    A->>F: Retrieve authorized clinical data
     F-->>A: Return FHIR resources
     P->>A: Select information to share
-    A->>A: Assemble FHIR document Bundle
-    P->>A: Preview and confirm sharing
-    A->>A: Encrypt document
-    A->>H: Request sharing location
+    A->>A: Assemble selected FHIR document
+    A-->>P: Display summary preview
+    P->>A: Confirm and generate QR code
+    A->>A: Encrypt summary using AES-256-GCM
+    A->>H: Request hosting location
     H-->>A: Return ID and management token
     A->>H: Upload encrypted document
     H-->>A: Confirm successful upload
-    A->>A: Create SMART Health Link
-    A-->>P: Display QR code
-    P->>V: Share link or scan QR code
+    A->>A: Generate SMART Health Link
+    A-->>P: Display QR code and link
+    P->>V: Share QR code or link
     V->>H: Request manifest and encrypted document
     H-->>V: Return encrypted information
-    V->>V: Decrypt and display summary
+    V->>V: Decrypt and display clinical summary
 ```
 
-### Current Limitations and Future Improvements
+## Publishing your own copy
 
-The current implementation supports selective sharing and
-viewing through a compatible SMART Health Link viewer.
+1. Fork this repository, keeping the `.nojekyll` file.
+2. Open the forked repository and navigate to **Settings → Pages**.
+3. Under **Build and deployment**, select **Deploy from a branch**.
+4. Select **main** and **/(root)**, then save.
+5. Wait for GitHub Pages to complete deployment.
+6. Open `https://<owner>.github.io/<repository-name>/`.
+7. Select **Sign in** and follow the launch instructions.
+8. Update the README links to match your deployment.
 
-The generated document follows an IPS-style structure but
-has not been formally validated for full IPS conformance.
-
-Potential future improvements include:
-
-- Expiring and revocable sharing links.
-- Additional access controls.
-- Direct integration with healthcare provider EHR systems.
-- Formal IPS validation.
-- Additional patient-controlled sharing preferences.
-
----
-
-## Repository Files
-
-| File or Folder | Purpose |
-|---|---|
-| [index.html](index.html) | Main application, dashboard, FHIR requests, charts, appointment preparation and sharing |
-| [launch.html](launch.html) | Starts SMART authorization and contains launch settings |
-| [health.html](health.html) | Checks whether GitHub Pages is serving the application |
-| [launch/launch.html](launch/launch.html) | Additional sandbox patient launch page |
-| [prompts/](prompts/) | Contains development prompt documentation |
-| [prompts/observations-and-ui.md](prompts/observations-and-ui.md) | Documents observation retrieval and UI development instructions |
-| [.nojekyll](.nojekyll) | Allows GitHub Pages to serve static files without Jekyll processing |
-| [.gitattributes](.gitattributes) | Defines Git text-file handling settings |
-| [README.md](README.md) | Project documentation and launch instructions |
-
-## Technologies Used
-
-| Technology | Purpose |
-|---|---|
-| HTML | Application structure |
-| CSS | Styling and responsive layout |
-| JavaScript | Application logic and data processing |
-| GitHub Pages | Static application hosting |
-| SMART on FHIR | Authorization and healthcare application integration |
-| FHIR R4 | Standardized healthcare data exchange |
-| OAuth 2.0 | Authorization |
-| LOINC | Identification of clinical measurements |
-| SNOMED CT | Clinical terminology and categorization |
-| Chart.js | Interactive cardiovascular charts |
-| JOSE | JSON Web Encryption |
-| QRCode.js | QR code generation |
-
-## Publishing Your Own Copy
-
-1. Fork this GitHub repository.
-2. Open your forked repository.
-3. Navigate to Settings.
-4. Select Pages.
-5. Under Build and deployment, select Deploy from a branch.
-6. Select the main branch and the /(root) folder.
-7. Click Save.
-8. Wait for GitHub Pages deployment to complete.
-9. Open your deployed application.
-
-The default GitHub Pages URL follows this format:
-
-`https://<username>.github.io/<repository-name>/`
-
-The application uses relative redirect paths so the deployed
-location can be resolved by the SMART client library.
-
-Update the README links to match your own repository and
-deployment.
-
-No separate backend or build process is required.
+No application backend, build process or package installation
+is required.
 
 ## References
 
-- [HL7 FHIR R4](https://hl7.org/fhir/R4/)
-- [SMART App Launch Framework](https://hl7.org/fhir/smart-app-launch/)
+- [SMART App Launch](https://hl7.org/fhir/smart-app-launch/)
+- [FHIR R4](https://hl7.org/fhir/R4/)
 - [SMART Health IT Sandbox](https://launch.smarthealthit.org/)
 - [SMART JavaScript Client](https://docs.smarthealthit.org/client-js/)
 - [International Patient Summary](https://hl7.org/fhir/uv/ips/)
@@ -619,13 +504,9 @@ No separate backend or build process is required.
 - [Chart.js](https://www.chartjs.org/)
 - [JOSE](https://github.com/panva/jose)
 - [QRCode.js](https://github.com/davidshimjs/qrcodejs)
-- [GitHub Pages](https://docs.github.com/en/pages)
 
 ## Acknowledgments
 
-This application was developed as part of the HL7 Break the
-Code Fall 2026 program using the course starter application,
-educational materials and weekly build sessions.
-
-AI-assisted development tools were used to support learning,
-code development, troubleshooting and application design.
+This application was developed as part of the HL7 Break the Code
+Fall 2026 program using the course starter application,
+weekly learning materials and AI-assisted development tools.
