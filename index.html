@@ -628,11 +628,20 @@ th {
   <p>Choose a category to review your health information.</p>
 
   <details class="clinical-card">
-    <summary>Conditions &amp; findings</summary>
-
-    <div id="conditions" role="status">
-      <p>Loading medical conditions…</p>
-    </div>
+    <summary>Medical conditions and history</summary>
+    <div id="conditions" role="status">Loading medical conditions…</div>
+  </details>
+  <details class="clinical-card" hidden>
+    <summary>Social and environmental factors</summary>
+    <div id="social-records"></div>
+  </details>
+  <details class="clinical-card" hidden>
+    <summary>Care reminders</summary>
+    <div id="care-reminders"></div>
+  </details>
+  <details class="clinical-card" hidden>
+    <summary>Other findings and records</summary>
+    <div id="other-records"></div>
   </details>
 
   <details class="clinical-card">
@@ -745,7 +754,8 @@ th {
   </p>
 
   <p class="privacy-notice">
-    Educational demonstration only. Use simulated patients.
+    Use simulated patients only. Sharing includes all condition records, even in closed sections.
+    These may include sensitive social, housing, employment and legal history.
     Anyone with this link may access the encrypted summary
     and its decryption key.
   </p>
@@ -1137,7 +1147,33 @@ function unitOf(quantity) {
   }
 
   
-  // Request medical conditions for the signed-in patient.
+  // These SNOMED CT codes come from Synthea's synthetic patient modules.
+  // This small display guide is not a complete clinical terminology service.
+  const socialCodes = new Set([
+    "160903007", "160904001", "73438004", "741062008", // employment
+    "105531004", "224299000", "266948004", // housing, education, legal history
+    "422650009", "423315002" // social isolation and limited contact
+  ]);
+  const medicalCodes = new Set([
+    "59621000", "22298006", "401303003", "414545008", "399211009", // cardiovascular history
+    "230690007", "239872002", "195662009", "444814009", "91302008", "66383009"
+  ]);
+
+  // Check Condition.code.coding for a known system and code. Keep uncertain
+  // findings available separately without labeling them as diagnoses.
+  function conditionSection(condition) {
+    let medical = false;
+    for (const coding of condition.code?.coding || []) {
+      if (coding.system !== "http://snomed.info/sct" || !coding.code) continue;
+      if (socialCodes.has(coding.code)) return "social-records";
+      if (coding.code === "314529007") return "care-reminders";
+      if (medicalCodes.has(coding.code) || /\(disorder\)$/i.test(coding.display?.trim() || "")) medical = true;
+    }
+    return medical ? "conditions" : "other-records";
+  }
+
+  // Request this patient's Condition records once. Only the dashboard groups
+  // them. The clinical summary keeps the original resources unchanged.
 // Read Condition.code to display the diagnosis name.
 // The patient should see a list of recorded conditions.
 async function loadConditions(client) {
@@ -1157,81 +1193,87 @@ async function loadConditions(client) {
     "Condition?patient=" + encodeURIComponent(patientId),
     { flat: true, pageLimit: 0 }
   );
-patientSummary.conditions = conditions;
-  // Remove the loading message.
-  container.replaceChildren();
-
-  // Show a message if no conditions are recorded.
-  if (conditions.length === 0) {
-    container.textContent = "No medical conditions recorded.";
-    return;
+  patientSummary.conditions = conditions;
+  const sections = new Map([
+    ["conditions", []], ["social-records", []], ["care-reminders", []], ["other-records", []]
+  ]);
+  for (const record of conditions) sections.get(conditionSection(record)).push(record);
+  for (const [id, records] of sections) {
+    const target = document.getElementById(id);
+    target.replaceChildren();
+    if (id !== "conditions") target.parentElement.hidden = !records.length;
+    if (records.length) showConditionList(target, records);
   }
-
-  // Create a list to display the conditions.
-  // Group repeated condition descriptions for display.
-// Retain the original clinical resources for the IPS document.
-const groupedConditions = new Map();
-
-for (const condition of conditions) {
-
-  const originalName =
-    condition.code?.text ||
-    condition.code?.coding?.[0]?.display ||
-    "Condition name unavailable";
-
-  // Remove trailing clinical terminology labels.
-  const name = originalName.replace(
-    /\s*\((disorder|finding|situation)\)$/i,
-    ""
-  );
-
-  const key = name === "Condition name unavailable"
-    ? Symbol()
-    : name.trim().toLowerCase();
-
-  if (!groupedConditions.has(key)) {
-    groupedConditions.set(key, {
-      name: name,
-      records: []
-    });
+  if (!conditions.length) container.textContent = "No condition records returned.";
+  else if (!sections.get("conditions").length) {
+    container.textContent = "No records were classified here. See the other clinical history sections.";
   }
-
-  groupedConditions.get(key).records.push(condition);
 }
 
-// Sort condition descriptions alphabetically.
-const sortedConditions = [...groupedConditions.values()]
-  .sort((a, b) => a.name.localeCompare(b.name));
-
-const list = document.createElement("ul");
-
-for (const group of sortedConditions) {
-
-  const item = document.createElement("li");
-
-  const title = document.createElement("strong");
-  title.textContent = group.name;
-
-  item.appendChild(title);
-
-  // Display how many records share this description.
-  if (group.records.length > 1) {
-
-    const count = document.createElement("p");
-
-    count.className = "record-count";
-
-    count.textContent =
-      group.records.length + " recorded entries";
-
-    item.appendChild(count);
+  // Read each section's Condition names and show repeated descriptions once with a count.
+  function showConditionList(container, conditions) {
+    const groupedConditions = new Map();
+    
+    for (const condition of conditions) {
+    
+      const originalName =
+        condition.code?.text ||
+        condition.code?.coding?.find(item => item.display)?.display ||
+        "Condition name unavailable";
+    
+      // Remove trailing clinical terminology labels.
+      const name = originalName.replace(
+        /\s*\((disorder|finding|situation)\)$/i,
+        ""
+      );
+    
+      const key = name === "Condition name unavailable"
+        ? Symbol()
+        : name.trim().toLowerCase();
+    
+      if (!groupedConditions.has(key)) {
+        groupedConditions.set(key, {
+          name: name,
+          records: []
+        });
+      }
+    
+      groupedConditions.get(key).records.push(condition);
+    }
+    
+    // Sort condition descriptions alphabetically.
+    const sortedConditions = [...groupedConditions.values()]
+      .sort((a, b) => a.name.localeCompare(b.name));
+    
+    const list = document.createElement("ul");
+    
+    for (const group of sortedConditions) {
+    
+      const item = document.createElement("li");
+    
+      const title = document.createElement("strong");
+      title.textContent = group.name;
+    
+      item.appendChild(title);
+    
+      // Display how many records share this description.
+      if (group.records.length > 1) {
+    
+        const count = document.createElement("p");
+    
+        count.className = "record-count";
+    
+        count.textContent =
+          group.records.length + " recorded entries";
+    
+        item.appendChild(count);
+      }
+    
+      list.appendChild(item);
+    }
+    
+    container.appendChild(list);
   }
-
-  list.appendChild(item);
-}
-
-container.appendChild(list);
-}
   // Request AllergyIntolerance records for the signed-in patient.
 // Read the allergy code and display the recorded allergy name.
 async function loadAllergies(client) {
