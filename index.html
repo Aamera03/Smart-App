@@ -483,6 +483,31 @@ th {
   padding: 6px 12px;
   border-left: 3px solid #b8deda;
 }
+/* Visit planning stays inside the signed-in record. */
+#visit { border-top: 5px solid var(--teal); }
+#visit label, #visit legend { font-weight:600; display:block; margin-top:1rem; }
+#visit textarea, #visit select {
+  display:block; width:100%; padding:.7rem; margin-top:.35rem;
+  font:inherit; font-weight:400; color:var(--navy); background:white;
+  border:1px solid #718797; border-radius:8px; resize:vertical;
+}
+#visit fieldset { min-width:0; margin:1rem 0; border:0; padding:0; }
+#visit .choices {display:flex; flex-wrap:wrap; gap:.45rem;}
+#visit .choices label {margin:.25rem 0; background:#edf6f6; padding:.55rem; border-radius:8px; font-weight:400;}
+#visit input {accent-color:var(--teal); width:1rem; height:1rem;}
+#visit summary {padding:.75rem 0;}
+#visit .secondary { background:white; color:var(--teal); border:1px solid currentColor; }
+#visit-paper h3 {margin:1rem 0 .25rem; font-size:1rem;}
+#visit-paper p {white-space:pre-wrap;}
+#visit-paper h2 {color:var(--teal);}
+#visit-jump {display:inline-block;margin:0 0 1rem;}
+@media print {
+  body:has(#visit-paper:not([hidden])) :is(main, #record, #visit) > :not(#record, #visit, #visit-paper),
+  #visit-paper button, #share-output, #visit-form {display:none!important;}
+  #visit, main {padding:0; margin:0; box-shadow:none; border:none;}
+  #visit-paper h3 {break-after:avoid;}
+  #visit-paper li {break-inside:avoid; padding:.25rem;}
+}
 </style>
 </head>
 <body>
@@ -498,6 +523,7 @@ th {
   <p id="status" role="status">Checking sign-in…</p>
   <nav hidden><a href="./launch.html">Sign in</a><a href="./health.html">Health check</a></nav>
   <div id="record" hidden>
+  <a href="#visit" id="visit-jump">Prepare for my appointment ↓</a>
    <section id="identity" aria-label="Patient details">
   <p>Patient Profile</p>
   <h2 id="name"></h2>
@@ -618,7 +644,49 @@ th {
 
 </section>
    
-    <!-- Allow the patient to preview their health summary -->
+    <section id="visit" tabindex="-1" aria-label="Appointment preparation">
+  <form id="visit-form" autocomplete="off">
+    <h2 tabindex="-1" id="visit-heading">Prepare for my appointment</h2>
+    <p>Make a short list to bring to your visit. Use simulated details only. Reloading or signing out clears your answers. They stay out of the health link and medical record.</p>
+    <label>What do I most want to discuss?
+      <textarea name="priority" rows="2" maxlength="800" placeholder="For example, how has my blood pressure changed?"></textarea>
+    </label>
+    <fieldset>
+      <legend>Symptoms I want to discuss</legend>
+      <div class="choices">
+        <label><input type="checkbox" name="symptom" value="Chest discomfort"> Chest discomfort</label>
+        <label><input type="checkbox" name="symptom" value="Shortness of breath"> Shortness of breath</label>
+        <label><input type="checkbox" name="symptom" value="Dizziness"> Dizziness</label>
+        <label><input type="checkbox" name="symptom" value="Palpitations"> Palpitations</label>
+      </div>
+      <p>This form isn’t monitored. For new chest pain or severe trouble breathing, call local emergency services now.</p>
+      <label>Other symptoms, when they started and how often they happen
+        <textarea name="onset" rows="2" maxlength="1200"></textarea>
+      </label>
+    </fieldset>
+    <details id="visit-review">
+      <summary>Review my medications</summary>
+      <p>These orders may include past prescriptions. Select what you take today. Leave any item blank to skip it.</p>
+      <div id="visit-meds">Loading medication orders…</div>
+    </details>
+    <label>Medication changes, other medicines or side effects
+      <textarea name="changes" rows="2" maxlength="1200"></textarea>
+    </label>
+    <label>Questions for my clinician
+      <textarea name="questions" rows="3" maxlength="1500"></textarea>
+    </label>
+    <button type="submit">Preview visit summary</button>
+    <button type="button" id="clear-visit" class="secondary">Clear answers</button>
+  </form>
+  <article id="visit-paper" hidden>
+    <h2 tabindex="-1" id="paper-title">HeartBridge · Visit summary</h2>
+    <div id="visit-content"></div>
+    <button type="button" id="print-visit">Print or save PDF</button>
+    <button type="button" id="edit-visit" class="secondary">Edit answers</button>
+  </article>
+</section>
+
+<!-- Allow the patient to preview their health summary -->
 <section aria-labelledby="summary-title">
   <h2 id="summary-title">My Health Summary</h2>
 
@@ -629,11 +697,12 @@ th {
   <button id="create-summary" type="button">
     Create Patient Summary
   </button>
+  <details><summary>Technical tools</summary>
   <button id="test-encryption" type="button">
   Test Encryption
 </button>
 
-<p id="encryption-status" role="status"></p>
+<p id="encryption-status" role="status"></p></details>
 
   <p id="summary-status" role="status"></p>
 
@@ -649,7 +718,7 @@ th {
 
   <p>
     Create a link to share your cardiovascular health
-    summary and clinical history.
+    summary and clinical history. Appointment notes and medication answers stay private.
   </p>
 
   <p class="privacy-notice">
@@ -720,6 +789,95 @@ th {
  <!-- Display interactive cardiovascular trend charts -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script> 
   <script>
+  const visitForm = document.querySelector("#visit-form");
+  const paper = document.querySelector("#visit-paper");
+  const content = document.querySelector("#visit-content");
+
+  // Reuse medication names already loaded for clinical history. Skip unidentified
+  // orders so patients never have to guess which medicine they are reviewing.
+  function prepareMedicationReview(groups) {
+    const box = document.querySelector("#visit-meds");
+    box.replaceChildren();
+    for (const group of groups) {
+      if (group.name === "Medication name unavailable") continue;
+      const label = document.createElement("label");
+      label.textContent = group.name;
+      const select = document.createElement("select");
+      select.dataset.medicine = group.name;
+      select.add(new Option("Skip", ""));
+      for (const answer of ["Taking", "Not taking", "Unsure"]) {
+        select.add(new Option(answer, answer));
+      }
+      label.append(select);
+      box.append(label);
+    }
+    if (!box.childElementCount) box.textContent = "No named orders available for review.";
+  }
+
+  // Display plain text so typed answers cannot insert HTML into the preview.
+  function visitLine(tag, text) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    content.append(node);
+  }
+
+  // Read the form and displayed result rows. Only this printable page includes
+  // patient answers. No network request or change to patientSummary is needed.
+  function previewVisit(event) {
+    event.preventDefault();
+    const data = new FormData(visitForm);
+    content.replaceChildren();
+    visitLine("p", document.querySelector("#name").textContent + " · " + new Date().toLocaleDateString() + " · Simulated patient");
+    visitLine("h3", "My priorities and questions");
+    visitLine("p", [data.get("priority").trim(), data.get("questions").trim()].filter(Boolean).join("\n") || "No questions entered.");
+    visitLine("h3", "Symptoms I reported");
+    visitLine("p", [data.getAll("symptom").join(", "), data.get("onset").trim()].filter(Boolean).join("\n") || "No details entered.");
+    visitLine("h3", "Medication review · My answers");
+    let answered = 0;
+    for (const select of visitForm.querySelectorAll("select")) {
+      if (!select.value) continue;
+      visitLine("p", select.dataset.medicine + " — " + select.value);
+      answered++;
+    }
+    if (!answered) visitLine("p", "No medication selections made.");
+    if (data.get("changes").trim()) visitLine("p", data.get("changes").trim());
+    visitLine("h3", "Recent measurements from the record");
+    const rows = document.querySelectorAll("#rows > div");
+    if (!rows.length) visitLine("p", "No measurements available in this preview.");
+    for (const row of rows) {
+      const [label, value, date] = row.children;
+      visitLine("p", label.textContent + " — " + value.textContent + " " + date.textContent);
+    }
+    visitForm.hidden = true;
+    paper.hidden = false;
+    document.querySelector("#paper-title").focus();
+  }
+
+  // Return to the editable fields without losing responses or keeping a stale preview.
+  function editVisit() {
+    paper.hidden = true;
+    content.replaceChildren();
+    visitForm.hidden = false;
+    document.querySelector("#visit-heading").focus();
+  }
+
+  // Clear local answers and preview when the patient leaves or requests a reset.
+  function resetVisit() {
+    visitForm.reset();
+    paper.hidden = true;
+    visitForm.hidden = false;
+    content.replaceChildren();
+    document.querySelector("#visit-review").open = false;
+  }
+
+  visitForm.addEventListener("submit", previewVisit);
+  document.querySelector("#edit-visit").onclick = editVisit;
+  document.querySelector("#print-visit").onclick = () => window.print();
+  document.querySelector("#clear-visit").onclick = () => {
+    if (confirm("Clear all appointment answers?")) resetVisit();
+  };
+  window.addEventListener("pagehide", resetVisit);
+
   const missing = "Not recorded";
   // Keep the signed-in patient's clinical resources in memory.
 // These will be used later to build the patient summary.
@@ -748,6 +906,7 @@ const codes = [
 
   // Clear the SMART session so the sign-in links return on the next page load.
   signOut.onclick = function () {
+    resetVisit();
     sessionStorage.clear();
   };
 
@@ -1088,6 +1247,7 @@ async function loadMedications(client) {
     { flat: true, pageLimit: 0 }
   );
 patientSummary.medications = medications;
+  document.querySelector("#visit-meds").textContent = "No medication orders returned.";
   container.replaceChildren();
 
   if (medications.length === 0) {
@@ -1128,6 +1288,7 @@ const sortedMedications = [...groupedMedications.values()]
 
 const list = document.createElement("ul");
 
+prepareMedicationReview(sortedMedications);
 for (const group of sortedMedications) {
 
   const item = document.createElement("li");
@@ -1794,6 +1955,7 @@ try {
   try {
     await loadMedications(client);
   } catch {
+    document.querySelector("#visit-meds").textContent = "Medication orders unavailable. You can still add notes below.";
     document.querySelector("#medications").textContent =
       "We couldn’t load your medications.";
   }
