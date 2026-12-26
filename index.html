@@ -30,6 +30,50 @@
       #rows dd:last-child { grid-column:1/-1; text-align:left }
       #rows dd:empty { display:none }
     }
+    /* Style the patient summary button */
+button {
+  background: #006762;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 14px 22px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 16px;
+}
+
+button:hover {
+  background: #004e4a;
+}
+
+button:focus-visible {
+  outline: 3px solid #152f44;
+  outline-offset: 4px;
+}
+
+#summary-status {
+  margin-top: 12px;
+}
+
+details {
+  margin-top: 16px;
+}
+
+summary {
+  cursor: pointer;
+  color: #006762;
+  font-weight: 600;
+}
+
+pre {
+  background: #f2f6f8;
+  padding: 16px;
+  border-radius: 10px;
+  overflow: auto;
+  max-height: 350px;
+  font-size: 0.875rem;
+}
   </style>
 </head>
 <body>
@@ -83,6 +127,25 @@
   <div id="immunizations" role="status">
     <p>Loading immunizations…</p>
   </div>
+</section>
+    <!-- Allow the patient to preview their health summary -->
+<section aria-labelledby="summary-title">
+  <h2 id="summary-title">My Health Summary</h2>
+
+  <p>
+    Create a summary of your recorded health information.
+  </p>
+
+  <button id="create-summary" type="button">
+    Create Patient Summary
+  </button>
+
+  <p id="summary-status" role="status"></p>
+
+  <details id="summary-preview" hidden>
+    <summary>View FHIR document</summary>
+    <pre id="summary-output"></pre>
+  </details>
 </section>
   </div>
 </main>
@@ -403,6 +466,222 @@ patientSummary.immunizations = immunizations;
 
   container.appendChild(list);
 }
+  // Create a clinical section for the patient summary.
+// Read the resource references and organize them by topic.
+// The patient should see this section in the FHIR document.
+function createSection(title, code, entries) {
+  const section = {
+    title: title,
+
+    code: {
+      coding: [{
+        system: "http://loinc.org",
+        code: code,
+        display: title
+      }]
+    }
+  };
+
+  // Connect the section to its clinical resources.
+  if (entries.length > 0) {
+    section.entry = entries.map(function (entry) {
+      return {
+        reference: entry.fullUrl
+      };
+    });
+  } else {
+    section.emptyReason = {
+      text: "No records returned for this section"
+    };
+  }
+
+  return section;
+}
+  // Build a classroom IPS-style FHIR R4 document.
+// Use the clinical resources already retrieved from the server.
+// The patient can preview the combined document without another request.
+function buildIpsBundle(data) {
+
+  // Make sure every clinical request completed successfully.
+  if (
+    !data.patient?.id ||
+    !Array.isArray(data.conditions) ||
+    !Array.isArray(data.allergies) ||
+    !Array.isArray(data.medications) ||
+    !Array.isArray(data.immunizations) ||
+    !Array.isArray(data.observations)
+  ) {
+    throw new Error(
+      "Some health information has not loaded successfully."
+    );
+  }
+
+  const timestamp = new Date().toISOString();
+
+  // Create a unique document identifier.
+  const documentId = crypto.randomUUID();
+
+  // Give the patient a reference inside this document.
+  const patientEntry = {
+    fullUrl: "urn:uuid:" + crypto.randomUUID(),
+    resource: data.patient
+  };
+
+  // Identify this educational application as the document author.
+  const authorEntry = {
+    fullUrl: "urn:uuid:" + crypto.randomUUID(),
+    resource: {
+      resourceType: "Device",
+      deviceName: [{
+        name: "SMART Patient Summary Demo",
+        type: "user-friendly-name"
+      }]
+    }
+  };
+
+  // Convert clinical resources into document entries.
+  // Check the patient reference and connect each copy
+  // to the Patient resource inside this document.
+  function makeEntries(resources, expectedType) {
+    const entries = [];
+
+    for (const resource of resources) {
+      if (resource.resourceType !== expectedType) continue;
+
+      const field =
+        expectedType === "AllergyIntolerance" ||
+        expectedType === "Immunization"
+          ? "patient"
+          : "subject";
+
+      const reference = resource[field]?.reference;
+      const expected = "Patient/" + data.patient.id;
+
+      if (
+        !reference ||
+        (reference !== expected &&
+         !reference.endsWith("/" + expected))
+      ) {
+        throw new Error(
+          "A clinical record could not be matched to this patient."
+        );
+      }
+
+      // Copy the resource without changing the original.
+      const copy = structuredClone(resource);
+
+      copy[field] = {
+        reference: patientEntry.fullUrl
+      };
+
+      entries.push({
+        fullUrl: "urn:uuid:" + crypto.randomUUID(),
+        resource: copy
+      });
+    }
+
+    return entries;
+  }
+
+  // Prepare each group of clinical information.
+  const conditions = makeEntries(
+    data.conditions, "Condition"
+  );
+
+  const allergies = makeEntries(
+    data.allergies, "AllergyIntolerance"
+  );
+
+  const medications = makeEntries(
+    data.medications, "MedicationRequest"
+  );
+
+  const immunizations = makeEntries(
+    data.immunizations, "Immunization"
+  );
+
+  const observations = makeEntries(
+    data.observations, "Observation"
+  );
+
+  // Create the document's table of contents.
+  const composition = {
+    resourceType: "Composition",
+    id: crypto.randomUUID(),
+    status: "final",
+
+    type: {
+      coding: [{
+        system: "http://loinc.org",
+        code: "60591-5",
+        display: "Patient summary Document"
+      }]
+    },
+
+    subject: {
+      reference: patientEntry.fullUrl
+    },
+
+    date: timestamp,
+
+    author: [{
+      reference: authorEntry.fullUrl
+    }],
+
+    title: "Patient Health Summary — Educational Demo",
+
+    section: [
+      createSection(
+        "Problems", "11450-4", conditions
+      ),
+
+      createSection(
+        "Allergies", "48765-2", allergies
+      ),
+
+      createSection(
+        "Medications", "10160-0", medications
+      ),
+
+      createSection(
+        "Immunizations", "11369-6", immunizations
+      ),
+
+      createSection(
+        "Results", "30954-2", observations
+      )
+    ]
+  };
+
+  // Return one FHIR document containing the clinical information.
+  return {
+    resourceType: "Bundle",
+    id: documentId,
+
+    identifier: {
+      system: "urn:ietf:rfc:3986",
+      value: "urn:uuid:" + documentId
+    },
+
+    type: "document",
+    timestamp: timestamp,
+
+    entry: [
+      {
+        fullUrl: "urn:uuid:" + composition.id,
+        resource: composition
+      },
+
+      patientEntry,
+      authorEntry,
+      ...conditions,
+      ...allergies,
+      ...medications,
+      ...immunizations,
+      ...observations
+    ]
+  };
+}
  // Resume SMART, read the authorized Patient first, then keep their identity visible during the search.
   async function start() {
     let client;
@@ -470,7 +749,43 @@ showPatient(patient);
       "We couldn’t load your immunizations.";
   }
 }
+// Build and display the patient summary when the button is clicked.
+// Read the resources stored in patientSummary.
+// The patient should see a formatted FHIR document.
+function previewSummary() {
+  const status = document.querySelector("#summary-status");
+  const preview = document.querySelector("#summary-preview");
+  const output = document.querySelector("#summary-output");
 
+  preview.hidden = true;
+  output.textContent = "";
+
+  try {
+    // Build the document from the saved clinical information.
+    const bundle = buildIpsBundle(patientSummary);
+
+    // Convert the JavaScript object into readable JSON.
+    output.textContent = JSON.stringify(bundle, null, 2);
+
+    // Display the expandable preview.
+    preview.hidden = false;
+    preview.open = true;
+
+    status.textContent =
+      "Patient summary created successfully. " +
+      bundle.entry.length +
+      " resources included.";
+
+  } catch (error) {
+    status.textContent =
+      "Unable to create the summary. " +
+      "Please check that all health information has loaded.";
+  }
+}
+
+// Connect the button to the preview function.
+document.querySelector("#create-summary")
+  .addEventListener("click", previewSummary);
 start();
 </script>
 </body>
