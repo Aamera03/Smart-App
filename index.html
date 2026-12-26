@@ -2218,13 +2218,19 @@ function selectedBundle() {
   const report = [selected.has("identity") ? "Patient demographics included" : "Patient demographics omitted"];
   for (const {key,type,offset,count} of sections) {
     const title = choices.querySelector('[value="' + key + '"]').parentElement.textContent.trim();
+    report.push(title + " · " + count);
+    // Keep separate checkbox counts, but reuse the single Results section
+    // built from all selected Observation references in buildIpsBundle.
+    if (type === "observations") continue;
     const template = original[index[type]];
     const section = {title};
     if (type !== "conditions" || key === "conditions") section.code = template.code;
     if (count) section.entry = template.entry.slice(offset,offset+count);
     else section.emptyReason = {text:"No matching records returned"};
     composition.section.push(section);
-    report.push(title + " · " + count);
+  }
+  if (sections.some(section => section.type === "observations")) {
+    composition.section.push(original[index.observations]);
   }
   if (selected.has("notes")) {
     composition.section.push(selectedNotes());
