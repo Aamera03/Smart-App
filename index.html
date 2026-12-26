@@ -379,6 +379,79 @@ button:disabled {
 #hide-qr {
   background: var(--navy);
 }
+    /* Cardiovascular trend selection */
+.trend-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.trend-button {
+  background: white;
+  color: var(--teal);
+  border: 1px solid var(--teal);
+  border-radius: 24px;
+  margin: 0;
+  padding: 10px 18px;
+}
+
+.trend-button:hover {
+  background: #e7f4f3;
+}
+
+.trend-button[aria-pressed="true"] {
+  background: var(--teal);
+  color: white;
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 #003e3b;
+}
+
+/* Responsive chart area */
+.chart-container {
+  position: relative;
+  height: 320px;
+  width: 100%;
+  margin-top: 20px;
+}
+
+#trend-status {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+/* Accessible measurement table */
+.table-container {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  background: #e7f4f3;
+  color: var(--navy);
+}
+
+@media (max-width: 480px) {
+  .chart-container {
+    height: 260px;
+  }
+
+  .trend-button {
+    font-size: 0.9rem;
+    padding: 10px 14px;
+  }
+}
 </style>
 </head>
 <body>
@@ -411,6 +484,64 @@ button:disabled {
       <div id="results" role="status"><p>Loading results…</p><dl id="rows"></dl></div>
     </section>
     <!-- Display the patient's medical conditions -->
+    <!-- Historical cardiovascular measurements -->
+<section aria-labelledby="trends-title">
+
+  <h2 id="trends-title">Cardiovascular Trends</h2>
+
+  <p>
+    Explore how your recorded measurements have
+    changed over time.
+  </p>
+
+  <div class="trend-controls">
+
+    <button type="button"
+            class="trend-button"
+            data-trend="bp"
+            aria-pressed="true">
+      Blood Pressure
+    </button>
+
+    <button type="button"
+            class="trend-button"
+            data-trend="hdl"
+            aria-pressed="false">
+      HDL
+    </button>
+
+    <button type="button"
+            class="trend-button"
+            data-trend="ldl"
+            aria-pressed="false">
+      LDL
+    </button>
+
+  </div>
+
+  <p id="trend-status" role="status">
+    Loading measurement history…
+  </p>
+
+  <div class="chart-container" hidden>
+    <canvas id="health-chart"
+            role="img"
+            aria-label="Historical cardiovascular measurements">
+    </canvas>
+  </div>
+
+  <details id="trend-table" hidden>
+    <summary>View measurement data</summary>
+
+    <div class="table-container">
+      <table>
+        <thead id="trend-heading"></thead>
+        <tbody id="trend-body"></tbody>
+      </table>
+    </div>
+  </details>
+
+</section>
 <!-- Expandable clinical history -->
 <section aria-labelledby="history-title">
 
@@ -551,6 +682,8 @@ button:disabled {
 <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
 <!-- Generate QR codes locally in the browser -->
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+ <!-- Display interactive cardiovascular trend charts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script> 
   <script>
   const missing = "Not recorded";
   // Keep the signed-in patient's clinical resources in memory.
@@ -1083,6 +1216,303 @@ function buildIpsBundle(data) {
     ]
   };
 }
+    // Display historical measurement values using Chart.js.
+// Read the selected measurement history and its dates.
+// Show a chart and an accessible table of recorded values.
+function showTrend(type) {
+
+  const history = getTrendData(type);
+
+  const status = document.querySelector("#trend-status");
+  const container = document.querySelector(".chart-container");
+  const table = document.querySelector("#trend-table");
+  const heading = document.querySelector("#trend-heading");
+  const body = document.querySelector("#trend-body");
+  const canvas = document.querySelector("#health-chart");
+
+  // Remove the previous chart.
+  if (healthChart) {
+    healthChart.destroy();
+    healthChart = null;
+  }
+
+  container.hidden = true;
+  table.hidden = true;
+  heading.replaceChildren();
+  body.replaceChildren();
+
+  // Show which measurement is selected.
+  for (const button of document.querySelectorAll(".trend-button")) {
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.trend === type)
+    );
+  }
+
+  if (!Array.isArray(patientSummary.observations)) {
+    status.textContent = "Measurement history is unavailable.";
+    return;
+  }
+
+  if (history.length === 0) {
+    status.textContent =
+      "No compatible historical measurements are available.";
+    return;
+  }
+
+  const isBP = type === "bp";
+  const unit = isBP ? "mmHg" : "mg/dL";
+  const name = isBP ? "Blood pressure" : type.toUpperCase();
+
+  const labels = history.map(item => displayDate(item.date));
+
+  // Prepare the chart lines.
+  const datasets = isBP
+    ? [
+        {
+          label: "Systolic (mmHg)",
+          data: history.map(item => item.systolic),
+          borderColor: "#006d68",
+          backgroundColor: "#006d68",
+          pointRadius: 4,
+          tension: 0
+        },
+        {
+          label: "Diastolic (mmHg)",
+          data: history.map(item => item.diastolic),
+          borderColor: "#315b9d",
+          backgroundColor: "#315b9d",
+          borderDash: [6, 4],
+          pointStyle: "rect",
+          pointRadius: 4,
+          tension: 0
+        }
+      ]
+    : [
+        {
+          label: name + " (mg/dL)",
+          data: history.map(item => item.value),
+          borderColor: "#006d68",
+          backgroundColor: "#006d68",
+          pointRadius: 4,
+          tension: 0
+        }
+      ];
+
+  // Create table headings.
+  const columns = isBP
+    ? ["Date", "Systolic (mmHg)", "Diastolic (mmHg)"]
+    : ["Date", name + " (" + unit + ")"];
+
+  const headerRow = document.createElement("tr");
+
+  for (const title of columns) {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = title;
+    headerRow.appendChild(cell);
+  }
+
+  heading.appendChild(headerRow);
+
+  // Add the recorded measurements to the table.
+  for (const record of history) {
+
+    const row = document.createElement("tr");
+
+    const values = isBP
+      ? [
+          displayDate(record.date),
+          record.systolic,
+          record.diastolic
+        ]
+      : [
+          displayDate(record.date),
+          record.value
+        ];
+
+    for (const value of values) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.appendChild(cell);
+    }
+
+    body.appendChild(row);
+  }
+
+  table.hidden = false;
+
+  // Keep the table available if the chart library fails.
+  if (typeof Chart === "undefined") {
+    status.textContent =
+      "Chart unavailable. View the measurement table below.";
+    table.open = true;
+    return;
+  }
+
+  container.hidden = false;
+
+  canvas.setAttribute(
+    "aria-label",
+    name + " history. Measurement table available below."
+  );
+
+  // Draw the interactive line chart.
+  healthChart = new Chart(canvas, {
+    type: "line",
+
+    data: {
+      labels: labels,
+      datasets: datasets
+    },
+
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+
+      interaction: {
+        mode: "index",
+        intersect: false
+      },
+
+      plugins: {
+        legend: {
+          position: "bottom"
+        }
+      },
+
+      scales: {
+        y: {
+          title: {
+            display: true,
+            text: unit
+          }
+        },
+
+        x: {
+          title: {
+            display: true,
+            text: "Recorded visits"
+          }
+        }
+      }
+    }
+  });
+
+  status.textContent = history.length === 1
+    ? "One measurement is available. A trend requires more data."
+    : history.length +
+      " measurements shown in visit order. Time between visits varies.";
+}
+    // Remember the current chart so it can be replaced
+// when the patient selects another measurement.
+let healthChart = null;
+
+// Extract historical cardiovascular measurements from
+// the previously retrieved FHIR Observation resources.
+// Read the observation code, date, quantity and unit.
+// The patient should see measurements ordered by date.
+function getTrendData(type) {
+
+  const observations = patientSummary.observations || [];
+  const history = [];
+
+  for (const observation of observations) {
+
+    // Ignore unrelated or invalid resources.
+    if (observation.resourceType !== "Observation") continue;
+
+    if (["cancelled", "entered-in-error"]
+        .includes(observation.status)) continue;
+
+    // Confirm the observation belongs to this patient.
+    const patientId = patientSummary.patient?.id;
+    const ref = observation.subject?.reference;
+
+    if (!patientId || !ref) continue;
+
+    if (
+      ref !== "Patient/" + patientId &&
+      !ref.endsWith("/Patient/" + patientId)
+    ) continue;
+
+    // Read the measurement date.
+    const date = dateOf(observation);
+
+    if (!date || !Number.isFinite(Date.parse(date))) continue;
+
+    // Extract HDL or LDL cholesterol measurements.
+    if (type === "hdl" || type === "ldl") {
+
+      const code = type === "hdl"
+        ? "2085-9"
+        : "13457-7";
+
+      if (!matches(observation, code)) continue;
+
+      const quantity = observation.valueQuantity;
+
+      if (!Number.isFinite(quantity?.value)) continue;
+
+      if (quantity.comparator) continue;
+
+      // Keep the chart in consistent measurement units.
+      const unit = quantity.code || quantity.unit;
+
+      if (unit !== "mg/dL") continue;
+
+      history.push({
+        date: date,
+        value: quantity.value
+      });
+    }
+
+    // Extract systolic and diastolic blood pressure
+    // from a single FHIR blood pressure panel.
+    if (type === "bp" && matches(observation, "85354-9")) {
+
+      let systolic = null;
+      let diastolic = null;
+
+      for (const part of observation.component || []) {
+
+        const quantity = part.valueQuantity;
+
+        if (!Number.isFinite(quantity?.value)) continue;
+
+        if (quantity.comparator) continue;
+
+        const unit = quantity.code || quantity.unit;
+
+        if (!["mm[Hg]", "mmHg"].includes(unit)) continue;
+
+        if (matches(part, "8480-6")) {
+          systolic = quantity.value;
+        }
+
+        if (matches(part, "8462-4")) {
+          diastolic = quantity.value;
+        }
+      }
+
+      if (systolic !== null && diastolic !== null) {
+
+        history.push({
+          date: date,
+          systolic: systolic,
+          diastolic: diastolic
+        });
+      }
+    }
+  }
+
+  // Sort measurements from oldest to newest.
+  history.sort(function (a, b) {
+    return Date.parse(a.date) - Date.parse(b.date);
+  });
+
+  return history;
+}
  // Resume SMART, read the authorized Patient first, then keep their identity visible during the search.
   async function start() {
     let client;
@@ -1117,7 +1547,14 @@ showPatient(patient);
     results.textContent =
       "We couldn’t load your results. Please try again later.";
   }
-
+// Display blood pressure history after observations load.
+// Keep the rest of the dashboard working if the chart fails.
+try {
+  showTrend("bp");
+} catch {
+  document.querySelector("#trend-status").textContent =
+    "Unable to display cardiovascular trends.";
+}
     // Load medical conditions.
   try {
     await loadConditions(client);
