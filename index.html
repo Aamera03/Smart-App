@@ -520,6 +520,13 @@ th {
   #visit-paper h3 {break-after:avoid;}
   #visit-paper li {break-inside:avoid; padding:.25rem;}
 }
+#share-options {min-width:0;border:1px solid var(--border);padding:.8rem;border-radius:12px;margin:1rem 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.4rem}
+#share-options legend, #share-options p {font-weight:650;grid-column:1/-1}
+#share-options p {margin-top:.75rem}
+#share-options label {display:flex;align-items:flex-start;gap:.6rem;padding:.7rem;background:#f2f7fa;border-radius:8px;cursor:pointer}
+#share-options input {flex:none;width:1.2rem;height:1.2rem;accent-color:var(--teal)}
+#selection-report {white-space:pre-line;margin-top:.9rem}
+#create-link:disabled {cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -673,7 +680,7 @@ th {
     <section id="visit" tabindex="-1" aria-label="Appointment preparation">
   <form id="visit-form" autocomplete="off">
     <h2 tabindex="-1" id="visit-heading">Prepare for my appointment</h2>
-    <p>Make a short list to bring to your visit. Use simulated details only. Reloading or signing out clears your answers. They stay out of the health link and medical record.</p>
+    <p>Make a short list to bring to your visit. Use simulated details only. Reloading or signing out clears your answers. Notes are shared only if you select them below. Your medication selections stay local.</p>
     <label>What do I most want to discuss?
       <textarea name="priority" rows="2" maxlength="800" placeholder="For example, how has my blood pressure changed?"></textarea>
     </label>
@@ -723,7 +730,27 @@ th {
   <h2 id="summary-title">My clinical summary</h2>
 
   <p>
-    Preview the clinical records included in QR sharing. Your appointment notes and medication answers stay out of this summary.
+    Choose what goes into the link, then preview it. All available dates for each selected measurement are included.
+  </p>
+  <fieldset id="share-options" autocomplete="off">
+    <legend>Choose what to share</legend>
+    <label><input type="checkbox" value="identity" checked> Name, birth date and gender</label>
+    <label><input type="checkbox" value="bp" checked> Blood pressure</label>
+    <label><input type="checkbox" value="hdl" checked> HDL cholesterol</label>
+    <label><input type="checkbox" value="ldl" checked> LDL cholesterol</label>
+    <label><input type="checkbox" value="body" checked> Height, weight and BMI</label>
+    <label><input type="checkbox" value="conditions" checked> Medical conditions and history</label>
+    <label><input type="checkbox" value="medications" checked> Medication orders</label>
+    <label><input type="checkbox" value="allergies" checked> Allergies</label>
+    <label><input type="checkbox" value="immunizations" checked> Immunizations</label>
+    <p>Optional sensitive information</p>
+    <label><input type="checkbox" value="social-records"> Social history, including employment, housing and legal records</label>
+    <label><input type="checkbox" value="care-reminders"> Care reminders</label>
+    <label><input type="checkbox" value="other-records"> Other findings and unclassified records</label>
+    <label><input type="checkbox" value="notes"> Appointment notes, including all typed text, medication concerns and symptoms</label>
+  </fieldset>
+  <p>The profile’s MRN, address and contact fields and your medication dropdown answers are excluded. Removing demographics does not guarantee anonymity. Check the preview for identifying details.</p>
+  <p id="selection-report" role="status">
   </p>
 
   <button id="create-summary" type="button">
@@ -749,26 +776,24 @@ th {
   <h2 id="sharing-title">Share my clinical summary</h2>
 
   <p>
-    Create a link to share your cardiovascular health
-    summary and clinical history. Appointment notes and medication answers stay private.
+    <a href="#summary-title">Choose and preview records</a> before confirming. Each link is a snapshot. Changing your choices does not revoke earlier links.
   </p>
 
   <p class="privacy-notice">
-    Use simulated patients only. Sharing includes all condition records, even in closed sections.
-    These may include sensitive social, housing, employment and legal history.
+    Use simulated patients only. Selected records and typed notes may contain sensitive information.
     Anyone with this link may access the encrypted summary
     and its decryption key.
   </p>
 
   <label>
-    <input type="checkbox" id="share-consent">
+    <input type="checkbox" id="share-consent" autocomplete="off" disabled>
     I confirm this is simulated patient data and agree
-    to upload the encrypted summary to the demo server.
+    to upload the previewed encrypted summary to the demo server.
   </label>
 
   <br>
 
-  <button id="create-link" type="button">
+  <button id="create-link" disabled type="button">
     Generate sharing QR code
   </button>
 
@@ -2092,36 +2117,148 @@ async function encryptSummary(bundle) {
 // Build and display the patient summary when the button is clicked.
 // Read the resources stored in patientSummary.
 // The patient should see a formatted FHIR document.
+const choices = document.querySelector("#share-options");
+const approval = document.querySelector("#share-consent");
+const generate = document.querySelector("#create-link");
+let reviewed = null;
+let uploading = false;
+
+// Invalidate the old snapshot and QR whenever the selected content changes.
+function resetSharing() {
+  reviewed = null;
+  approval.checked = false;
+  approval.disabled = true;
+  generate.disabled = true;
+  for (const id of ["summary-preview","share-output","qr-section"]) document.getElementById(id).hidden = true;
+  for (const id of ["summary-output","selection-report","share-status","qr-code","encryption-status"]) {
+    document.getElementById(id).replaceChildren();
+  }
+  document.querySelector("#health-link").value = "";
+  document.querySelector("#summary-status").textContent = "Preview your selection to enable sharing.";
+}
+
+// Read only patient-entered notes. The printed measurements and medication
+// dropdowns are separate and must never be copied into this narrative.
+function selectedNotes() {
+  const form = new FormData(visitForm);
+  const lines = [];
+  for (const [key,label] of [["priority","Priority"],["symptom","Symptoms"],["onset","Timing and details"],
+      ["changes","Medication concerns"],["questions","Questions"]]) {
+    const answer = form.getAll(key).join(", ").trim();
+    if (answer) lines.push(label + " — " + answer);
+  }
+  if (!lines.length) throw new Error("Enter appointment notes or uncheck that option.");
+  const div = document.createElement("div");
+  for (const line of lines) {
+    const p = document.createElement("p");
+    p.textContent = line;
+    div.append(p);
+  }
+  return {title:"Patient-reported appointment notes", text:{status:"additional",
+    div:'<div xmlns="http://www.w3.org/1999/xhtml">' + div.innerHTML + '</div>'}};
+}
+
+// Build a separate document from selected categories. Keep only relevant fields
+// so source narratives, embedded resources and unrelated identifiers stay local.
+function selectedBundle() {
+  const selected = new Set();
+  for (const input of choices.querySelectorAll(":checked")) selected.add(input.value);
+  if (!selected.size) throw new Error("Select at least one item to preview.");
+  const source = patientSummary;
+  if (!source.patient?.id) throw new Error("Wait for the patient profile to load.");
+  const patient = {resourceType:"Patient", id:source.patient.id};
+  if (selected.has("identity")) {
+    const p = source.patient;
+    patient.name = [{text:document.querySelector("#name").textContent}];
+    patient.birthDate = p.birthDate;
+    patient.gender = p.gender;
+  }
+  const data = {patient, conditions:[], observations:[], medications:[], allergies:[], immunizations:[]};
+  const sections = [];
+  const conditionKeys = ["conditions","social-records","care-reminders","other-records"];
+  const metrics = {bp:["85354-9","8480-6","8462-4"],hdl:["2085-9"],ldl:["13457-7"],body:["8302-2","29463-7","39156-5"]};
+  for (const key of selected) {
+    if (key === "identity" || key === "notes") continue;
+    const type = conditionKeys.includes(key) ? "conditions" : metrics[key] ? "observations" : key;
+    if (!Array.isArray(source[type])) throw new Error("A selected category hasn’t loaded. Wait or uncheck it.");
+    const offset = data[type].length;
+    for (const record of source[type]) {
+      if (type === "conditions" && conditionSection(record) !== key) continue;
+      if (type === "observations" && !metrics[key].some(code => matches(record,code))) continue;
+      const copy = {resourceType:record.resourceType};
+      const owner = type === "allergies" || type === "immunizations" ? "patient" : "subject";
+      copy[owner] = record[owner];
+      const fields = {
+        conditions:["code","clinicalStatus","verificationStatus","onsetDateTime","abatementDateTime","recordedDate"],
+        allergies:["code","clinicalStatus","verificationStatus","criticality","recordedDate"],
+        medications:["status","intent","medicationCodeableConcept","authoredOn"],
+        immunizations:["status","vaccineCode","occurrenceDateTime","occurrenceString"],
+        observations:["status","code","effectiveDateTime","issued","valueQuantity","dataAbsentReason"]
+      };
+      for (const field of fields[type]) if (record[field] != null) copy[field] = record[field];
+      if (type === "medications" && !copy.medicationCodeableConcept) {
+        copy.medicationCodeableConcept = {text:record.medicationReference?.display || "Medication name unavailable"};
+      }
+      if (key === "bp" && record.component) {
+        copy.component = record.component.filter(part => matches(part,"8480-6") || matches(part,"8462-4"))
+          .map(({code,valueQuantity,dataAbsentReason}) => ({code,valueQuantity,dataAbsentReason}));
+      }
+      data[type].push(copy);
+    }
+    sections.push({key,type,offset,count:data[type].length-offset});
+  }
+  const bundle = buildIpsBundle(data);
+  const composition = bundle.entry[0].resource;
+  // Replace the server's patient ID with the local document identifier.
+  patient.id = bundle.entry[1].fullUrl.slice(9);
+  composition.title = "HeartBridge · Selected records only (simulated)";
+  const original = composition.section;
+  composition.section = [];
+  const index = {conditions:0, allergies:1, medications:2, immunizations:3, observations:4};
+  const report = [selected.has("identity") ? "Patient demographics included" : "Patient demographics omitted"];
+  for (const {key,type,offset,count} of sections) {
+    const title = choices.querySelector('[value="' + key + '"]').parentElement.textContent.trim();
+    const template = original[index[type]];
+    const section = {title};
+    if (type !== "conditions" || key === "conditions") section.code = template.code;
+    if (count) section.entry = template.entry.slice(offset,offset+count);
+    else section.emptyReason = {text:"No matching records returned"};
+    composition.section.push(section);
+    report.push(title + " · " + count);
+  }
+  if (selected.has("notes")) {
+    composition.section.push(selectedNotes());
+    report.push("Patient-entered appointment notes included");
+  }
+  if (!composition.section.length) composition.section.push({title:"Patient details",entry:[composition.subject]});
+  document.querySelector("#selection-report").textContent = report.join("\n");
+  return bundle;
+}
+
+// Freeze the exact preview for encryption and require fresh consent for it.
 function previewSummary() {
+  resetSharing();
   const status = document.querySelector("#summary-status");
-  const preview = document.querySelector("#summary-preview");
-  const output = document.querySelector("#summary-output");
-
-  preview.hidden = true;
-  output.textContent = "";
-
   try {
-    // Build the document from the saved clinical information.
-    const bundle = buildIpsBundle(patientSummary);
-
-    // Convert the JavaScript object into readable JSON.
-    output.textContent = JSON.stringify(bundle, null, 2);
-
-    // Display the expandable preview.
+    reviewed = selectedBundle();
+    document.querySelector("#summary-output").textContent = JSON.stringify(reviewed,null,2);
+    const preview = document.querySelector("#summary-preview");
     preview.hidden = false;
-    preview.open = true;
-
-    status.textContent =
-      "Patient summary created successfully. " +
-      bundle.entry.length +
-      " resources included.";
-
+    preview.open = false;
+    status.textContent = "Review the included items above and expand the FHIR document to check details before sharing.";
+    approval.disabled = false;
   } catch (error) {
-    status.textContent =
-      "Unable to create the summary. " +
-      "Please check that all health information has loaded.";
+    status.textContent = error.message;
   }
 }
+choices.addEventListener("change", resetSharing);
+approval.addEventListener("change", () => { generate.disabled = uploading || !reviewed || !approval.checked; });
+visitForm.addEventListener("input", () => {
+  if (choices.querySelector('[value="notes"]').checked) resetSharing();
+});
+visitForm.addEventListener("reset", resetSharing);
+window.addEventListener("pagehide", resetSharing);
+resetSharing();
 
 // Connect the button to the preview function.
 document.querySelector("#create-summary")
@@ -2191,12 +2328,17 @@ async function createHealthLink() {
   const consent = document.querySelector("#share-consent");
 
   // Require confirmation before uploading demo information.
-  if (!consent.checked) {
+  if (!consent.checked || !reviewed || uploading) {
     status.textContent =
       "Please confirm that you are using simulated patient data.";
     return;
   }
 
+  uploading = true;
+  choices.disabled = true;
+  document.querySelector("#create-summary").disabled = true;
+  visitForm.inert = true;
+  approval.disabled = true;
   button.disabled = true;
   output.hidden = true;
   linkBox.value = "";
@@ -2209,7 +2351,7 @@ document.querySelector("#qr-code").replaceChildren();
     // Step 1: Build the FHIR document.
     status.textContent = "Preparing your health summary…";
 
-    const bundle = buildIpsBundle(patientSummary);
+    const bundle = reviewed;
 
     // Step 2: Encrypt the document using Lesson 6.
     status.textContent = "Encrypting your health summary…";
@@ -2219,6 +2361,7 @@ document.querySelector("#qr-code").replaceChildren();
     // Step 3: Request a new location from the demo server.
     status.textContent = "Creating your health link…";
 
+    if (bundle !== reviewed) return;
     const api = "https://api.vaxx.link/api/shl";
 
     const created = await fetch(api, {
@@ -2245,6 +2388,7 @@ document.querySelector("#qr-code").replaceChildren();
     const manifestUrl =
       api + "/" + encodeURIComponent(shl.id);
 
+    if (bundle !== reviewed) return;
     const uploaded = await fetch(
       manifestUrl + "/file",
       {
@@ -2278,6 +2422,7 @@ document.querySelector("#qr-code").replaceChildren();
 
     // Step 8: Display the completed link.
     // Display the generated SMART Health Link.
+if (bundle !== reviewed) return;
 linkBox.value = viewerLink;
 output.hidden = false;
 
@@ -2305,7 +2450,13 @@ try {
 
   } finally {
 
-    button.disabled = false;
+    uploading = false;
+    choices.disabled = false;
+    document.querySelector("#create-summary").disabled = false;
+    visitForm.inert = false;
+    approval.checked = false;
+    approval.disabled = !reviewed;
+    button.disabled = true;
 
   }
 }
@@ -2350,7 +2501,7 @@ async function testEncryption() {
   try {
 
     // Build the patient summary.
-    const bundle = buildIpsBundle(patientSummary);
+    const bundle = reviewed || selectedBundle();
 
     // Encrypt and verify the document.
     const result = await encryptSummary(bundle);
