@@ -505,6 +505,10 @@ th {
         <div><dt>Gender</dt><dd id="gender"></dd></div>
         <div><dt>Birth date</dt><dd id="birth"></dd></div>
         <div><dt>Age</dt><dd id="age"></dd></div>
+        <div>
+  <dt>Medical Record Number</dt>
+  <dd id="mrn"></dd>
+</div>
       </dl>
     </section>
     <section aria-labelledby="recent">
@@ -743,7 +747,30 @@ const patientSummary = {
     if (!day || day.length !== 10) return day || "";
     return new Date(day + "T00:00:00").toLocaleDateString("en-US", {dateStyle:"medium"});
   }
+// Read Patient.identifier to find a medical record number.
+// Look for the standard MR identifier type.
+// Display Not recorded when no matching identifier exists.
+function getMRN(patient) {
 
+  const identifiers = patient.identifier || [];
+
+  for (const identifier of identifiers) {
+
+    const codings = identifier.type?.coding || [];
+
+    for (const coding of codings) {
+
+      if (
+        coding.code === "MR" &&
+        identifier.value
+      ) {
+        return identifier.value;
+      }
+    }
+  }
+
+  return "Not recorded";
+}
   // Read Patient.name, gender and birthDate. Only a full birthday gives an exact age.
   function showPatient(patient) {
     const names = Array.isArray(patient.name) ? patient.name : [];
@@ -773,6 +800,8 @@ const patientSummary = {
     : missing;
     document.querySelector("#birth").textContent = displayDate(birth) || missing;
     document.querySelector("#age").textContent = age;
+    // Display the medical record number when available.
+document.querySelector("#mrn").textContent = getMRN(patient);
     document.querySelector("#record").hidden = false;
   }
 
