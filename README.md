@@ -424,57 +424,53 @@ patient-controlled access settings.
 | [.gitattributes](.gitattributes) | Defines Git text-file handling settings |
 | [README.md](README.md) | Application documentation and launch instructions |
 
-## Diagrams
+## Sequence Diagram
 
-### SMART on FHIR authorization and data retrieval
+The following diagram shows how HeartBridge authorizes the
+patient, retrieves clinical information and generates a
+SMART Health Link for sharing.
 
 ```mermaid
 sequenceDiagram
-    participant P as Patient
+    actor P as Patient
     participant A as HeartBridge
     participant S as Authorization Server
-    participant F as FHIR Sandbox
+    participant F as FHIR R4 Sandbox
+    participant H as SHL Hosting Service
+    participant V as Recipient Viewer
 
-    P->>A: Open application and select Sign in
+    Note over P,F: SMART Authorization
+    P->>A: Open app and select Sign in
     A->>F: Discover SMART configuration
     F-->>A: Authorization and token endpoints
-    A->>S: Start SMART authorization
+    A->>S: Start authorization
     P->>S: Sign in and approve access
     S-->>A: Redirect with authorization code and state
     A->>S: Exchange code for access token
     S-->>A: Access token and patient context
+
+    Note over P,F: Clinical Data Retrieval
     A->>F: Authorized FHIR requests
-    F-->>A: Patient and clinical resources
-    A-->>P: Display HeartBridge dashboard
-```
+    F-->>A: Return patient and clinical resources
+    A->>A: Process clinical information
+    A-->>P: Display dashboard and cardiovascular trends
 
-### SMART Health Link sharing
-
-```mermaid
-sequenceDiagram
-    participant P as Patient
-    participant A as HeartBridge
-    participant F as FHIR Sandbox
-    participant H as SHL Hosting Service
-    participant V as Recipient Viewer
-
-    A->>F: Retrieve authorized clinical data
-    F-->>A: Return FHIR resources
+    Note over P,V: Patient-Directed Sharing
     P->>A: Select information to share
-    A->>A: Assemble selected FHIR document
-    A-->>P: Display summary preview
-    P->>A: Confirm and generate QR code
-    A->>A: Encrypt summary using AES-256-GCM
+    A->>A: Assemble FHIR document Bundle
+    A-->>P: Preview selected information
+    P->>A: Confirm sharing
+    A->>A: Encrypt document using AES-256-GCM
     A->>H: Request hosting location
     H-->>A: Return ID and management token
     A->>H: Upload encrypted document
-    H-->>A: Confirm successful upload
+    H-->>A: Confirm upload
     A->>A: Generate SMART Health Link
-    A-->>P: Display QR code and link
-    P->>V: Share QR code or link
-    V->>H: Request manifest and encrypted document
-    H-->>V: Return encrypted information
-    V->>V: Decrypt and display clinical summary
+    A-->>P: Display QR code
+    P->>V: Share link or scan QR code
+    V->>H: Retrieve encrypted document via manifest
+    H-->>V: Return encrypted document
+    V->>V: Decrypt and display patient summary
 ```
 
 ## Publishing your own copy
@@ -502,11 +498,5 @@ is required.
 - [LOINC](https://loinc.org/)
 - [SNOMED International](https://www.snomed.org/)
 - [Chart.js](https://www.chartjs.org/)
-- [JOSE](https://github.com/panva/jose)
 - [QRCode.js](https://github.com/davidshimjs/qrcodejs)
 
-## Acknowledgments
-
-This application was developed as part of the HL7 Break the Code
-Fall 2026 program using the course starter application,
-weekly learning materials and AI-assisted development tools.
